@@ -31,7 +31,9 @@ def main():
     # restrict to main SKUs
     F = final[idx]; prices = prices_all[idx]
     abc = cls['abc'][idx]; xyz = cls['xyz'][idx]; pattern = cls['pattern'][idx]
-    scale = np.maximum(F[:, :TRAIN_END].mean(axis=1), 0.1)
+    def origin_scale(hist, fc_H, H=5):
+        return np.maximum(0.5*hist[:, -13:].mean(axis=1)+0.5*(fc_H/H), 0.25)
+    scale = origin_scale(F[:, :TRAIN_END], F[:, TRAIN_END-5:TRAIN_END].sum(axis=1))
     n = len(idx)
     print(f"main SKUs={n} audit dup={audit['cross_sheet_dup_removed']} paired={audit['paired_cancellations']}", flush=True)
 
@@ -48,7 +50,7 @@ def main():
         return _fc_cache[key]
 
     # ---- Stage 1: model selection CV (origins covering 2010Q4 targets) ----
-    sel_origins = list(range(42, 55, 2))
+    sel_origins = [52,54,56,58,60]
     sel_err = {m: [] for m in METHODS}; sel_act = []
     pat_err = {p: {m: [0.0, 0.0] for m in METHODS} for p in np.unique(pattern)}  # abs err, actual
     for o in sel_origins:
@@ -77,7 +79,7 @@ def main():
         return out
 
     # ---- Stage 2: calibration CV (disjoint origins, OOS residuals) ----
-    cal_origins = list(range(60, 73, 2))
+    cal_origins = [66,68,70,72]
     resid = {'unified': {}, 'tiered': {}}  # H -> standardized E_H pooled by pattern
     for H in (2, 3, 5):
         resid['unified'][H] = {p: [] for p in np.unique(pattern)}
@@ -88,7 +90,7 @@ def main():
         for H in (2, 3, 5):
             act_cum = F[:, o+1:o+1+H].sum(axis=1)
             for name, f in (('unified', uni), ('tiered', tie)):
-                e = (act_cum - f[:, :H].sum(axis=1)) / scale
+                e = (act_cum - f[:, :H].sum(axis=1)) / origin_scale(hist, f[:, :H].sum(axis=1), H)
                 for p in np.unique(pattern):
                     resid[name][H][p].extend(e[pattern == p].tolist())
         print('cal origin', o, flush=True)
@@ -159,7 +161,7 @@ def main():
     def run_strategy(kind, alpha_vec, H=5, lt=4, lt_cv=0.0, seed=SEED):
         ss = safety_stock(kind, alpha_vec, H)
         val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks, H), ss, prices,
-                       lt_mean=lt, lt_cv=lt_cv, seed=seed, metric_start=4)
+                       lt_mean=lt, lt_cv=lt_cv, seed=seed, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :H].sum(axis=1))
         # carry state: pipeline keys are relative to val start; shift to test frame
         pipe = {k - len(val_weeks): v for k, v in val['end_pipeline'].items() if k >= len(val_weeks)}
         # orders arriving during test from validation orders: keys<0 in test frame = arrival week offset
@@ -180,7 +182,7 @@ def main():
         for delta in np.arange(-0.08, 0.0801, 0.002):
             alpha = np.clip(0.95 + delta + offsets, 0.50, 0.995)
             ss = safety_stock(kind, alpha)
-            val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks), ss, prices, metric_start=4)
+            val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks), ss, prices, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :5].sum(axis=1))
             diff = abs(val['avg_inventory_amount'] - ref_budget) / ref_budget
             if best is None or diff < best[0]:
                 best = (diff, float(delta), alpha)
@@ -192,7 +194,7 @@ def main():
     strategies['A_unified_uniform'] = {'val': clean(valA), 'test': clean(testA), 'delta': 0.0}
     raw = {'A_unified_uniform': testA}
     for name, kind, offsets in [
-            ('B_tiered_uniform', 'tiered', None),
+            ('B_tiered_uniform', 'tiered', np.zeros(n)),
             ('C_unified_tieredABCXYZ', 'unified', offsets_abc + offsets_xyz),
             ('D_tiered_tieredABCXYZ', 'tiered', offsets_abc + offsets_xyz),
             ('C_unified_tieredABC', 'unified', offsets_abc),
@@ -214,7 +216,11 @@ def main():
         mask = abc == cls_letter
         d = test['per_sku_demand'][mask].sum(); f = test['per_sku_filled'][mask].sum()
         return float(f/d) if d else float('nan')
-    class_fills = {name: {c: class_fill(raw[name], c) for c in 'ABC'} for name in raw}
+    def class_fill_amt(test, c):
+        mask = abc == c
+        d = (test['per_sku_demand'][mask]*prices[mask]).sum(); f = (test['per_sku_filled'][mask]*prices[mask]).sum()
+        return float(f/d) if d else float('nan')
+    class_fills = {name: {c: {'fill_units': class_fill(raw[name], c), 'fill_amount': class_fill_amt(raw[name], c)} for c in 'ABC'} for name in raw}
 
     # paired SKU bootstrap (stratified by ABC) D vs A fill-rate diff
     diffs = []
@@ -256,7 +262,7 @@ def main():
                          'sales_share': float(cls['sales_train'][idx][mask].sum()/cls['sales_train'][idx].sum())}
     pat_summary = {p: int((pattern == p).sum()) for p in np.unique(pattern)}
 
-    metrics = {'audit': audit, 'n_main_skus': int(n), 'chosen_method_by_pattern': chosen,
+    metrics = {'ml_backend': 'LGBMRegressor' if __import__('importlib.util',fromlist=['util']).find_spec('lightgbm') else 'HistGradientBoostingRegressor', 'audit': audit, 'n_main_skus': int(n), 'chosen_method_by_pattern': chosen,
                'selection_cv_wape': sel_wape, 'forecast_eval': eval_res,
                'strategies': strategies, 'class_fills': class_fills, 'bootstrap': boot,
                'sensitivity': sens, 'tradeoff_alpha': tradeoff, 'nine_grid': nine,
@@ -269,26 +275,29 @@ def main():
     ssD = safety_stock('tiered', d_alpha)
     fc90 = sim_fc['tiered'][90][:, :5].sum(axis=1)
     S = np.maximum(fc90 + ssD, 0)
-    oh90 = F[:, 87:91].sum(axis=1) * 0  # placeholder replaced below
+    _valD, _testD, _ssD2 = run_strategy('tiered', d_alpha)
+    on_hand = _valD['end_oh']; on_order = sum(_valD['end_pipeline'].values()) if _valD['end_pipeline'] else np.zeros(n)
+    inv_position = on_hand + on_order
     repl = pd.DataFrame({'sku': skus[idx], 'abc': abc, 'xyz': xyz, 'pattern': pattern,
                          'ref_price': prices, 'forecast_5w': fc90, 'safety_stock': ssD,
-                         'target_S': S, 'alpha': d_alpha})
-    repl['suggested_order_at_S'] = np.ceil(repl.target_S)
+                         'target_S': S, 'alpha': d_alpha, 'on_hand': on_hand, 'on_order': on_order,
+                         'inv_position': inv_position})
+    repl['net_suggested_order'] = np.maximum(np.ceil(repl.target_S - repl.inv_position), 0)
     repl.to_csv(os.path.join(OUT, 'replenishment.csv'), index=False)
     with pd.ExcelWriter(os.path.join(OUT, 'replenishment.xlsx'), engine='openpyxl') as xl:
         repl.to_excel(xl, sheet_name='replenishment', index=False)
         pd.DataFrame(strategies).T.to_excel(xl, sheet_name='strategies_raw')
     # anomaly list
-    recent = F[:, 91:104]; hist_mean = F[:, :TRAIN_END].mean(axis=1)
+    recent = F[:, 78:91]; hist_mean = F[:, :TRAIN_END].mean(axis=1)
     anom = []
     for i in range(n):
         if abc[i] == 'A' and recent[i].sum() == 0:
-            anom.append((skus[idx][i], abc[i]+xyz[i], 'A类测试期零销量', '高', '核查停售/缺货'))
+            anom.append((skus[idx][i], abc[i]+xyz[i], 'A类近期零销量(疑似停售)', '高', '核查停售/缺货'))
         elif hist_mean[i] > 0 and recent[i].mean() > 3*hist_mean[i]:
             anom.append((skus[idx][i], abc[i]+xyz[i], '销量突增>3倍', '中', '核实一次性大单'))
         elif pattern[i] == 'Lumpy' and abc[i] == 'A':
             anom.append((skus[idx][i], abc[i]+xyz[i], 'A类块状需求', '中', '分位数安全库存复核'))
-    pd.DataFrame(anom, columns=['sku','class','anomaly','risk','action']).to_csv(
+    pd.DataFrame([(a[0],a[1],a[2],a[3],a[4],'pre_origin90') for a in anom], columns=['sku','class','anomaly','risk','action','window_tag']).to_csv(
         os.path.join(OUT, 'anomalies.csv'), index=False)
     # SQL store
     db = sqlite3.connect(os.path.join(OUT, 'retail.db'))

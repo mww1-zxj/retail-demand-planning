@@ -10,17 +10,24 @@ def lead_time_pmf(lt_mean, cv):
     if cv == 0:
         return {int(lt_mean): 1.0}
     sd = lt_mean * cv
-    xs = np.arange(1, 7)
+    xs = np.arange(1, 2 * int(lt_mean))
     # discretized normal, renormalized, mean-shifted to match lt_mean closely
     from math import erf, sqrt
     def cdf(x):
         return 0.5 * (1 + erf((x - lt_mean) / (sd * sqrt(2))))
     p = np.array([cdf(x + 0.5) - cdf(x - 0.5) for x in xs])
-    p = np.maximum(p, 0); p = p / p.sum()
-    return {int(x): float(v) for x, v in zip(xs, p) if v > 1e-6}
+    p = np.maximum(p, 1e-12); p = p / p.sum()
+    lo, hi = -5.0, 5.0
+    for _ in range(80):
+        lam = (lo + hi) / 2
+        q = p * np.exp(lam * xs); q = q / q.sum()
+        if (xs * q).sum() < lt_mean: lo = lam
+        else: hi = lam
+    return {int(x): float(v) for x, v in zip(xs, q) if v > 1e-9}
 
 def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
-             seed=SEED, init_oh=None, init_pipeline=None, metric_start=0):
+             seed=SEED, init_oh=None, init_pipeline=None, metric_start=0,
+             order_last_week=False, init_cum_forecast=None):
     """actual (n,T) demand weeks; cum_forecast (n,T) protection-period
     cumulative forecast made at end of week t-1 for order at end of t-1...
     Convention: at end of week t (after demand), S_t = cum_forecast[:,t] + SS,
@@ -35,8 +42,10 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
     pipeline = {}  # arrival week -> qty array
     if init_pipeline:
         pipeline = {k: v.copy() for k, v in init_pipeline.items()}
+    ss0 = safety_stock[:, 0] if np.ndim(safety_stock) == 2 else safety_stock
     if init_oh is None:
-        oh = np.maximum(cum_forecast[:, 0] + safety_stock, 0)  # disclosed init
+        base = init_cum_forecast if init_cum_forecast is not None else np.zeros(n)
+        oh = np.maximum(base + ss0, 0)
     demand_tot = filled = 0.0; amt_demand = amt_filled = 0.0
     stockout_units = 0.0; stockout_weeks = 0; demand_weeks = 0; csl_hits = 0; weeks = 0
     inv_units = []; inv_amt = []
@@ -60,10 +69,11 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
             inv_units.append(oh.sum()); inv_amt.append((oh * prices).sum())
             per_sku_demand += d; per_sku_filled += fill
         # review & order at end of week t
-        if t < T - 1:
+        if t < T - 1 or order_last_week:
             oo = sum(pipeline.values()) if pipeline else np.zeros(n)
             ip = oh + oo
-            S = np.maximum(cum_forecast[:, t] + safety_stock, 0)
+            ss_t = safety_stock[:, t] if np.ndim(safety_stock) == 2 else safety_stock
+            S = np.maximum(cum_forecast[:, t] + ss_t, 0)
             q = np.maximum(np.ceil(S - ip), 0)
             if lt_cv == 0:
                 arr = t + 1 + int(lt_mean)

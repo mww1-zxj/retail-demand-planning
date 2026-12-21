@@ -42,9 +42,10 @@ def stat_forecast(hist, method, h=H_MAX):
     if method == 'naive':
         out[:] = hist[:, -1:]
     elif method == 'seasonal_naive':
+        if T < 52:
+            raise ValueError(f"seasonal_naive requires T >= 52, got T={T}")
         for k in range(h):
-            idx = T - 52 + k
-            out[:, k] = hist[:, idx] if idx >= 0 else hist[:, -1]
+            out[:, k] = hist[:, T - 52 + k]
     elif method == 'ma4':
         out[:] = hist[:, -4:].mean(axis=1, keepdims=True)
     elif method == 'ses':
@@ -74,8 +75,9 @@ def _features(series_rows, t_idx):
         j = max(0, t_idx - k)
         return series_rows[:, j:t_idx].std(axis=1) if t_idx > j else np.zeros(series_rows.shape[0])
     woy = (t_idx % 52)
+    nz13 = (series_rows[:, max(0,t_idx-13):t_idx] > 0).mean(axis=1) if t_idx > 0 else np.zeros(series_rows.shape[0])
     feats = [lag(1), lag(2), lag(3), lag(4), lag(8), lag(13), lag(26), lag(52),
-             rmean(4), rmean(13), rmean(52), rstd(13),
+             rmean(4), rmean(8), rmean(13), rmean(52), rstd(13), nz13,
              np.full(series_rows.shape[0], np.sin(2*np.pi*woy/52)),
              np.full(series_rows.shape[0], np.cos(2*np.pi*woy/52))]
     return np.column_stack(feats)
@@ -84,23 +86,23 @@ def lgbm_forecast(hist, h=H_MAX, train_weeks=52):
     """Global LightGBM strong baseline, trained only on hist, recursive."""
     try:
         from lightgbm import LGBMRegressor as _Reg
-        kw = dict(n_estimators=300, learning_rate=0.05, num_leaves=63,
+        kw = dict(objective='tweedie', tweedie_variance_power=1.4, n_estimators=300, learning_rate=0.05, num_leaves=63,
                   min_child_samples=40, random_state=SEED, verbose=-1)
     except ImportError:
         from sklearn.ensemble import HistGradientBoostingRegressor as _Reg
-        kw = dict(max_iter=300, learning_rate=0.05, min_samples_leaf=40, random_state=SEED)
+        kw = dict(loss='poisson', max_iter=300, learning_rate=0.05, min_samples_leaf=40, random_state=SEED)
     n, T = hist.shape
     start = min(52, max(8, T - 26)) if T < 60 else max(52, T - train_weeks)
     Xs, ys = [], []
     for t in range(start, T):
-        Xs.append(_features(hist, t)); ys.append(np.log1p(hist[:, t]))
+        Xs.append(_features(hist, t)); ys.append(hist[:, t])
     X = np.vstack(Xs); y = np.concatenate(ys)
     model = _Reg(**kw)
     model.fit(X, y)
     ext = np.hstack([hist, np.zeros((n, h))])
     for k in range(h):
         t = T + k
-        pred = np.expm1(model.predict(_features(ext, t)))
+        pred = model.predict(_features(ext, t))
         ext[:, t] = np.maximum(pred, 0)
     return ext[:, T:]
 

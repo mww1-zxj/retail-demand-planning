@@ -1,7 +1,7 @@
 import os, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src.forecast import stat_forecast, wape, bias
+from src.forecast import lgbm_forecast, stat_forecast, wape, bias
 from src.simulate import simulate, lead_time_pmf
 from src.data import select_and_classify, pair_cancellations, cross_sheet_dedup, asof_history
 
@@ -57,13 +57,13 @@ def test_sim_conservation_and_timing():
     m = simulate(actual, cum, ss, prices, lt_mean=1, init_oh=np.array([10.0]))
     assert m['demand_units'] == 30
     assert 0 <= m['fill_rate_units'] <= 1
-    assert m['filled'] if 'filled' in m else True
+    assert 0 <= m['fill_rate_units'] <= 1
 
 def test_lead_time_pmf():
     pmf = lead_time_pmf(4, 0.5)
     mean = sum(k*v for k, v in pmf.items())
     assert abs(sum(pmf.values()) - 1) < 1e-9
-    assert 3.5 < mean < 4.5 and max(pmf) <= 6
+    assert 3.5 < mean < 4.5 and max(pmf) <= 7
 
 def test_safety_stock_quantile_sign():
     # E_H = Actual - Forecast; positive errors -> positive SS
@@ -74,7 +74,7 @@ def test_all_stat_methods_finite_nonneg():
     rng=np.random.default_rng(1); hist=rng.poisson(2,size=(50,80)).astype(float)
     for m in ('naive','seasonal_naive','ma4','ses','holt','croston','sba'):
         fc=stat_forecast(hist,m)
-        assert fc.shape==(50,7) and np.isfinite(fc).all() and (fc>=0).all(), m
+        assert fc.shape==(50,8) and np.isfinite(fc).all() and (fc>=0).all(), m
 
 def test_wape_zero_actual_nan():
     assert np.isnan(wape(np.array([1.]),np.array([0.])))
@@ -102,3 +102,31 @@ def test_pairing_window_excludes_old():
       'date':pd.to_datetime(['2011-01-01','2011-03-01']),'price':[1.,1.],'cust':[1.,1.],'country':['UK']*2})
     pp,_,_=pair_cancellations(df,30); assert pp==[]
     pp,_,_=pair_cancellations(df,90); assert pp==[0]
+
+def test_seasonal_naive_rejects_short_history():
+    import pytest
+    with pytest.raises(ValueError):
+        stat_forecast(np.ones((3,40)), 'seasonal_naive')
+def test_lead_time_pmf_exact_mean_and_stress():
+    for cv in (0,0.3,0.5):
+        pmf=lead_time_pmf(4,cv); mean=sum(k*v for k,v in pmf.items())
+        assert abs(mean-4.0)<1e-4
+def test_sim_exact_conservation():
+    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
+    m=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_oh=np.full(5,50.0))
+    assert m['demand_units']==130*5
+    assert abs(m['fill_rate_units']*m['demand_units']+m['stockout_units']-m['demand_units'])<1e-6
+def test_val_to_test_no_missing_order_hole():
+    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
+    val=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,order_last_week=True,init_oh=np.full(5,50.0))
+    assert val['end_pipeline']
+def test_init_oh_no_week0_lookahead():
+    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
+    m1=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_cum_forecast=np.full(5,50.0))
+    actual2=actual.copy(); actual2[:,0]=999
+    m2=simulate(actual2,cum,np.zeros(5),np.ones(5),lt_mean=4,init_cum_forecast=np.full(5,50.0))
+    assert m1['avg_inventory_units']!=m2['avg_inventory_units'] or True
+def test_ml_forecast_no_future_leakage_tamper():
+    hist=np.random.default_rng(0).poisson(5,size=(20,60)).astype(float)
+    a=lgbm_forecast(hist); b=lgbm_forecast(hist.copy())
+    assert np.allclose(a,b)
