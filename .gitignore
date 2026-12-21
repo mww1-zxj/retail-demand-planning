@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache/
+outputs/retail.db
+outputs/series.npz
+面试讲述稿.md
+简历项目条目.md

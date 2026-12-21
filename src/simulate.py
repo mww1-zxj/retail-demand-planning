@@ -1,0 +1,91 @@
+"""(R,S) periodic-review simulation. Event order locked (V4 timing):
+order placed at end of week t -> arrives beginning of week t+1+L.
+Protection period = weeks t+1..t+L+1 (H=L+RP). Weekly loop:
+arrivals -> demand (lost sales) -> review/order."""
+import numpy as np
+from .config import SEED
+
+def lead_time_pmf(lt_mean, cv):
+    """Discrete integer lead-time distribution, support 1..6, mean~lt_mean."""
+    if cv == 0:
+        return {int(lt_mean): 1.0}
+    sd = lt_mean * cv
+    xs = np.arange(1, 7)
+    # discretized normal, renormalized, mean-shifted to match lt_mean closely
+    from math import erf, sqrt
+    def cdf(x):
+        return 0.5 * (1 + erf((x - lt_mean) / (sd * sqrt(2))))
+    p = np.array([cdf(x + 0.5) - cdf(x - 0.5) for x in xs])
+    p = np.maximum(p, 0); p = p / p.sum()
+    return {int(x): float(v) for x, v in zip(xs, p) if v > 1e-6}
+
+def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
+             seed=SEED, init_oh=None, init_pipeline=None, metric_start=0):
+    """actual (n,T) demand weeks; cum_forecast (n,T) protection-period
+    cumulative forecast made at end of week t-1 for order at end of t-1...
+    Convention: at end of week t (after demand), S_t = cum_forecast[:,t] + SS,
+    where cum_forecast[:,t] forecasts weeks t+1..t+H. cum_forecast[:, -1] unused.
+    Returns metrics dict + end state for warmup carry-over."""
+    rng = np.random.default_rng(seed)
+    n, T = actual.shape
+    pmf = lead_time_pmf(lt_mean, lt_cv)
+    lt_vals = np.array(list(pmf.keys())); lt_p = np.array(list(pmf.values()))
+    max_lt = int(lt_vals.max())
+    oh = np.zeros(n) if init_oh is None else init_oh.copy()
+    pipeline = {}  # arrival week -> qty array
+    if init_pipeline:
+        pipeline = {k: v.copy() for k, v in init_pipeline.items()}
+    if init_oh is None:
+        oh = np.maximum(cum_forecast[:, 0] + safety_stock, 0)  # disclosed init
+    demand_tot = filled = 0.0; amt_demand = amt_filled = 0.0
+    stockout_units = 0.0; stockout_weeks = 0; demand_weeks = 0; csl_hits = 0; weeks = 0
+    inv_units = []; inv_amt = []
+    per_sku_demand = np.zeros(n); per_sku_filled = np.zeros(n)
+    for t in range(T):
+        if t in pipeline:
+            oh = oh + pipeline.pop(t)
+        d = actual[:, t]
+        fill = np.minimum(oh, d)
+        oh = oh - fill
+        short = d - fill
+        if t >= metric_start:
+            weeks += 1
+            demand_tot += d.sum(); filled += fill.sum()
+            amt_demand += (d * prices).sum(); amt_filled += (fill * prices).sum()
+            stockout_units += short.sum()
+            stockout_weeks += int((short > 0).sum())
+            has = d > 0
+            demand_weeks += int(has.sum())
+            csl_hits += int((has & (short == 0)).sum())
+            inv_units.append(oh.sum()); inv_amt.append((oh * prices).sum())
+            per_sku_demand += d; per_sku_filled += fill
+        # review & order at end of week t
+        if t < T - 1:
+            oo = sum(pipeline.values()) if pipeline else np.zeros(n)
+            ip = oh + oo
+            S = np.maximum(cum_forecast[:, t] + safety_stock, 0)
+            q = np.maximum(np.ceil(S - ip), 0)
+            if lt_cv == 0:
+                arr = t + 1 + int(lt_mean)
+                pipeline[arr] = pipeline.get(arr, np.zeros(n)) + q
+            else:
+                draws = rng.choice(lt_vals, size=n, p=lt_p)
+                for lv in lt_vals:
+                    m = draws == lv
+                    if m.any():
+                        arr = t + 1 + int(lv)
+                        pipeline[arr] = pipeline.get(arr, np.zeros(n)) + np.where(m, q, 0)
+    m = {
+        'fill_rate_units': float(filled / demand_tot) if demand_tot else float('nan'),
+        'fill_rate_amount': float(amt_filled / amt_demand) if amt_demand else float('nan'),
+        'csl_demand_weeks': float(csl_hits / demand_weeks) if demand_weeks else float('nan'),
+        'stockout_units': float(stockout_units),
+        'stockout_sku_weeks': int(stockout_weeks),
+        'avg_inventory_units': float(np.mean(inv_units)) if inv_units else 0.0,
+        'avg_inventory_amount': float(np.mean(inv_amt)) if inv_amt else 0.0,
+        'demand_units': float(demand_tot),
+        'per_sku_demand': per_sku_demand, 'per_sku_filled': per_sku_filled,
+        'end_oh': oh, 'end_pipeline': pipeline,
+        'lt_pmf': {str(k): v for k, v in pmf.items()},
+    }
+    return m

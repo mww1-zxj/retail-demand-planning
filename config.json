@@ -1,0 +1,2 @@
+{"lt_base_weeks":4,"review_period_weeks":1,"h_max":7,"cancel_pair_window_days":30,"dormant_weeks":26,"seed":42,
+ "note":"LT/RP/holding-cost are stated assumptions (no real lead-time/cost data); inventory value is list-price proxy."}
