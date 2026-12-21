@@ -187,7 +187,6 @@ def select_and_classify(final, prices, train_end=TRAIN_END):
     main = eligible & ~dormant
     sales = tr.sum(axis=1) * np.nan_to_num(prices)
     order = np.argsort(-sales)
-    cum = np.cumsum(sales[order]) / max(sales[main].sum(), 1e-9)
     abc = np.full(len(final), 'C', dtype=object)
     # cumulative share computed over main SKUs only
     main_order = [i for i in order if main[i]]

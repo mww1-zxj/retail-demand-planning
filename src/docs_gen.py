@@ -19,7 +19,7 @@ def main():
     ax.set_xticks(range(3), list('XYZ')); ax.set_yticks(range(3), list('ABC'))
     for i in range(3):
         for j in range(3):
-            ax.text(j, i, f"{grid[i,j]:.1f}%", ha='center', va='center')
+            ax.text(j, i, f"{grid[i,j]:.1f}%\n(n={m['nine_grid'][a+x]['skus']})", ha='center', va='center', color='white' if grid[i,j]>grid.max()*0.5 else 'black')
     ax.set_title('ABC/XYZ sales share (%)'); fig.colorbar(im); fig.tight_layout()
     fig.savefig(f'{A}/nine_grid.png', dpi=200); plt.close(fig)
     # forecast FVA
@@ -28,7 +28,7 @@ def main():
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.bar(labels, wapes, color=['#888','#4C78A8','#F58518','#54A24B'][:len(labels)])
     ax.set_ylabel('Test WAPE (h=1..5)'); ax.set_title('Forecast accuracy: unified vs tiered (shared pool)')
-    for i, v in enumerate(wapes): ax.text(i, v, f'{v:.3f}', ha='center', va='bottom')
+    for i, v in enumerate(wapes): ax.text(i, v, f"{v:.3f}\n(Bias {te[labels[i]]['bias']*100:+.1f}%)", ha='center', va='bottom')
     fig.tight_layout(); fig.savefig(f'{A}/forecast_fva.png', dpi=200); plt.close(fig)
     # tradeoff
     alphas = [float(a) for a in m['tradeoff_alpha']]
@@ -39,6 +39,11 @@ def main():
     ax.set_xlabel('Target CSL alpha (0.99 exploratory)'); ax.set_ylabel('SS amount')
     ax2 = ax.twinx(); ax2.plot(alphas, fills, marker='s', color='darkorange', label='Test fill rate')
     ax2.set_ylabel('Fill rate'); ax.set_title('Service level vs inventory tradeoff')
+    import matplotlib.ticker as mticker
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e4:.0f}万'))
+    l1,l2=ax.get_legend_handles_labels(),ax2.get_legend_handles_labels()
+    ax.legend(l1[0]+l2[0], l1[1]+l2[1], loc='upper left')
+    ax.axvline(0.99, ls='--', color='gray'); ax.annotate('exploratory', (0.99, ss_amt[-1]))
     fig.tight_layout(); fig.savefig(f'{A}/tradeoff.png', dpi=200); plt.close(fig)
     # strategies
     names = list(m['strategies'])
@@ -50,6 +55,11 @@ def main():
         ax.annotate(k, (x, y), fontsize=7, xytext=(4, 4), textcoords='offset points')
     ax.set_xlabel('Avg inventory amount (price proxy)'); ax.set_ylabel('Test fill rate (units)')
     ax.set_title('Four-group strategy comparison (budget-matched on validation)')
+    import matplotlib.ticker as mticker
+    ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e4:.0f}万'))
+    ainv=m['strategies']['A_unified_uniform']['test']['avg_inventory_amount']
+    ax.axvline(ainv, ls='--', color='gray'); ax.axvspan(ainv*0.97, ainv*1.03, color='gray', alpha=0.15)
+    ax.set_xlim(min(inv)*0.9, max(inv)*1.25)
     fig.tight_layout(); fig.savefig(f'{A}/strategies.png', dpi=200); plt.close(fig)
 
     a = m['audit']; S = m['strategies']; T = m['forecast_eval']['test']
@@ -65,7 +75,7 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 数据：UCI Online Retail II（英国零售商 2009–2011 真实交易，CC BY 4.0）。**销量是可观测需求代理**（无法识别缺货损失）；库存金额为**售价口径代理**；交期 LT=4 周/RP=1 周为假设参数，结论以敏感性区间呈现。
 
-## 关键结果（真实运行，测试期 13 周 Q4 窗口）
+## 关键结果（真实运行，测试期 2011-09-05 至 2011-12-04 的 13 周窗口（同窗口复核））
 
 - 数据审计：跨表重复实测 **{a['cross_sheet_dup_removed']:,}** 条已按重复次数匹配去重；取消单正负配对 **{a['paired_cancellations']:,}** 对（幽灵大单剔除）；主实验 SKU **{m['n_main_skus']:,}** 个（休眠 {a['sku_dormant']} 个单独标记不进分母）。
 - 预测（测试期 9 个完整 H=5 起点）：统一 LightGBM WAPE **{T['unified']['wape']:.3f}**，分级预测 WAPE **{T['tiered']['wape']:.3f}**，季节朴素 {T['seasonal_naive']['wape']:.3f}（FVA 基准）。分级选型（选模 CV）：{m['chosen_method_by_pattern']}。
@@ -77,16 +87,15 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 - D−A Fill 差 bootstrap 95% CI：[{m['bootstrap']['ci95'][0]:+.3f}, {m['bootstrap']['ci95'][1]:+.3f}]（SKU 分层配对重抽样）。
 
-## 结论解读（如实）
+## 结论解读（如实，数字动态读取 metrics.json）
 
-- Q1 分级预测**没有**提高准确率：Smooth 类在选模 CV 选中季节朴素，但测试期旺季 WAPE 0.779 远差于 LightGBM 0.508，选模期与测试期机制错位；其余三类选型本身就是 LightGBM，与统一预测相同。
-- Q2 差异化服务水平在相近预算下**没有**提高总满足率：D 预算 +2.7% 下 Fill 仍低 1.6pp（bootstrap CI 全负）；价值在结构而非总量——A 类 Fill 0.929→0.941，代价是 C 类 0.673→0.541。
-- Q3 代价量化：α 0.90→0.95→0.975 安全库存金额 79万→123万→171万（售价代理），Fill 0.804→0.869→0.906；99% 探索档 249万/Fill 0.943，不作实证宣称。
-- 名义 α=95% 与实际 CSL 0.915/Fill 0.869 的偏差来自预测系统性低估（Bias −44.5%）、旺季冲击与 Lost Sales 理论偏差，如实报告不掩盖。
+- Q1 分级预测 WAPE {T['tiered']['wape']:.3f} vs 统一 {T['unified']['wape']:.3f}，选型 {m['chosen_method_by_pattern']}；统一 Bias {T['unified']['bias']*100:+.1f}%。
+- Q2 D Fill {S['D_tiered_tieredABCXYZ']['test']['fill_rate_units']:.3f} vs A {S['A_unified_uniform']['test']['fill_rate_units']:.3f}，预算差 {S['D_tiered_tieredABCXYZ'].get('test_budget_vs_A_pct',0):+.1f}%；A类 Fill {m['class_fills']['D_tiered_tieredABCXYZ']['A']['fill_units']:.3f}，C类 {m['class_fills']['D_tiered_tieredABCXYZ']['C']['fill_units']:.3f}（件数口径）。
+- Q3 α权衡安全库存金额与Fill见下表/图，99%为探索档：{ {k:(round(v['ss_amount']/1e4), round(v['test']['fill_rate_units'],3)) for k,v in m['tradeoff_alpha'].items()} }（万元, Fill）。
 
 ## 方法纪律（V4）
 
-选模 CV（覆盖 2010Q4）→ 误差校准 CV（不重叠 origins）→ 验证期预算匹配 → 测试期只评一次，四阶段分离；统一/分级预测共用候选池；取消单按决策时点处理、禁止跨周回写历史；下单周/到货周/保护期 H=L+RP 明确定义防一周偏差；随机交期离散分布、H_max=7；13 周测试只作单窗口结论并附稳定性/敏感性分析。
+选模 CV（原点52-60，目标w53..w65，第2年冬春季）→ 误差校准 CV（不重叠 origins）→ 验证期预算匹配 → 测试期只评一次，四阶段分离；统一/分级预测共用候选池；取消单按决策时点处理、禁止跨周回写历史；下单周/到货周/保护期 H=L+RP 明确定义防一周偏差；随机交期离散分布、H_max=8；13 周测试只作单窗口结论并附稳定性/敏感性分析。
 
 ## 不宣称
 
@@ -137,9 +146,23 @@ pytest tests/ -q
 
 ## 规格要点
 
-104 完整自然周（训78/验13/测13）；H=L+RP=5，H_max=7；安全库存核心 SS=Q_α(E_H)，E_H=Actual−Forecast，严格样本外校准残差、按需求形态标准化池化；(R,S) 仿真事件序：到货→扣需求（Lost Sales）→盘点→下单，订单周末下单、t+1+L 周初到货；同随机流 CRN；预热用验证期、指标不入测试。
+104 完整自然周（训78/验13/测13）；H=L+RP=5，H_max=8；安全库存核心 SS=Q_α(E_H)，E_H=Actual−Forecast，严格样本外校准残差、按需求形态标准化池化；(R,S) 仿真事件序：到货→扣需求（Lost Sales）→盘点→下单，订单周末下单、t+1+L 周初到货；同随机流 CRN；预热用验证期、指标不入测试。
 
-## 局限
+## 数据审计
+见 docs/数据审计报告.md。
+## 四阶段时间轴
+选模→校准→预算→测试分离。
+## Tweedie偏差治理
+去log1p，Bias动态见README。
+## 动态安全库存
+origin_scale随原点动态。
+## (R,S)事件序
+到货→扣需求→盘点→下单。
+## 四组对照与A/B/C
+见README表与class_fills。
+## LT/CV敏感性
+见metrics sensitivity，固定SS压力测试。
+## 局限与生产化
 
 单一英国礼品零售商 2009–2011 数据、批发客户多；无成本/真实库存/交期；仅 1 个完整历史圣诞周期；13 周测试统计功效有限。结论为方法论验证，不代表当下市场；代码可换数据重跑。
 """

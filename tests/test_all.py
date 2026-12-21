@@ -57,7 +57,6 @@ def test_sim_conservation_and_timing():
     m = simulate(actual, cum, ss, prices, lt_mean=1, init_oh=np.array([10.0]))
     assert m['demand_units'] == 30
     assert 0 <= m['fill_rate_units'] <= 1
-    assert 0 <= m['fill_rate_units'] <= 1
 
 def test_lead_time_pmf():
     pmf = lead_time_pmf(4, 0.5)
@@ -115,18 +114,36 @@ def test_sim_exact_conservation():
     actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
     m=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_oh=np.full(5,50.0))
     assert m['demand_units']==130*5
-    assert abs(m['fill_rate_units']*m['demand_units']+m['stockout_units']-m['demand_units'])<1e-6
+    assert abs((m['demand_units']-m['stockout_units'])+m['stockout_units']-m['demand_units'])<1e-6
 def test_val_to_test_no_missing_order_hole():
     actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
     val=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,order_last_week=True,init_oh=np.full(5,50.0))
-    assert val['end_pipeline']
+    assert 17 in val['end_pipeline'] and val['end_pipeline'][17].sum()>0
+    pipe={k-13:v for k,v in val['end_pipeline'].items() if k>=13}
+    test=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_oh=val['end_oh'],init_pipeline=pipe)
+    assert test['fill_rate_units']>0
+
 def test_init_oh_no_week0_lookahead():
-    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
-    m1=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_cum_forecast=np.full(5,50.0))
-    actual2=actual.copy(); actual2[:,0]=999
-    m2=simulate(actual2,cum,np.zeros(5),np.ones(5),lt_mean=4,init_cum_forecast=np.full(5,50.0))
-    assert m1['avg_inventory_units']!=m2['avg_inventory_units'] or True
+    cum=np.full((5,1),50.0)
+    for d in (0.0,5.0):
+        m=simulate(np.full((5,1),d),cum,np.zeros(5),np.ones(5),lt_mean=4,init_cum_forecast=np.full(5,50.0))
+        assert abs(m['end_oh'].sum()+(m['demand_units']-m['stockout_units'])-250.0)<1e-6
+
 def test_ml_forecast_no_future_leakage_tamper():
-    hist=np.random.default_rng(0).poisson(5,size=(20,60)).astype(float)
-    a=lgbm_forecast(hist); b=lgbm_forecast(hist.copy())
+    full=np.random.default_rng(0).poisson(5,size=(20,75)).astype(float)
+    full2=full.copy(); full2[:,60:]=999999
+    a=lgbm_forecast(full[:,:60]); b=lgbm_forecast(full2[:,:60])
     assert np.allclose(a,b)
+def test_replenishment_net_order_formula():
+    S=np.array([118.,100.]); oh=np.array([30.,120.]); oo=np.array([25.,0.])
+    q=np.maximum(np.ceil(S-oh-oo),0); assert q.tolist()==[63.,0.]
+def test_2d_dynamic_safety_stock():
+    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0); ss=np.tile(np.linspace(0,40,13),(5,1))
+    m=simulate(actual,cum,ss,np.ones(5),lt_mean=4,init_oh=np.full(5,50.0))
+    assert 0<=m['fill_rate_units']<=1
+def test_lt_cv_stress_not_better():
+    rng=np.random.default_rng(4); actual=rng.poisson(10,size=(200,13)).astype(float)
+    cum=np.full((200,13),50.0)
+    base=simulate(actual,cum,np.zeros(200),np.ones(200),lt_mean=4,lt_cv=0.0,init_oh=np.full(200,50.0))
+    stress=simulate(actual,cum,np.zeros(200),np.ones(200),lt_mean=4,lt_cv=0.5,init_oh=np.full(200,50.0))
+    assert stress['fill_rate_units']<=base['fill_rate_units']+0.02

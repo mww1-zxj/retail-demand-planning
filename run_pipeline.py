@@ -21,7 +21,7 @@ def main():
     skus, P, adj = D.weekly_matrices(pos)
     final = D.final_series(P, adj)
     prices_all = D.reference_prices(pos, skus)
-    cls = D.select_and_classify(final, prices_all)
+    cls = D.select_and_classify(D.asof_history(P, adj, TRAIN_END - 1), prices_all)
     main_mask = cls['main']
     idx = np.where(main_mask)[0]
     audit['sku_total'] = int(len(skus)); audit['sku_eligible'] = int(cls['eligible'].sum())
@@ -37,8 +37,11 @@ def main():
     n = len(idx)
     print(f"main SKUs={n} audit dup={audit['cross_sheet_dup_removed']} paired={audit['paired_cancellations']}", flush=True)
 
+    _hist_cache = {}
     def hist_at(origin):
-        return D.asof_history(P, adj, origin)[idx]
+        if origin not in _hist_cache:
+            _hist_cache[origin] = D.asof_history(P, adj, origin)[idx]
+        return _hist_cache[origin]
     import pickle
     _fc_cache_path = os.path.join(CACHE, 'forecast_cache.pkl')
     _fc_cache = pickle.load(open(_fc_cache_path,'rb')) if os.path.exists(_fc_cache_path) else {}
@@ -97,12 +100,17 @@ def main():
     resid_pool = {name: {H: {p: np.array(v) for p, v in d.items()} for H, d in hd.items()}
                   for name, hd in resid.items()}
 
-    def safety_stock(kind, alpha_vec, H=5):
-        ss = np.zeros(n)
-        for p in np.unique(pattern):
-            mask = pattern == p; pool = resid_pool[kind][H][p]
-            ss[mask] = scale[mask] * np.array([q_of(pool, a) for a in alpha_vec[mask]])
-        return np.maximum(ss, 0)
+    def safety_stock(kind, alpha_vec, H=5, weeks=None, origin=None):
+        def one(sc):
+            ss = np.zeros(n)
+            for p in np.unique(pattern):
+                mask = pattern == p; pool = resid_pool[kind][H][p]
+                ss[mask] = sc[mask] * np.array([q_of(pool, a) for a in alpha_vec[mask]])
+            return np.maximum(ss, 0)
+        if weeks is not None:
+            return np.column_stack([one(origin_scale(hist_at(min(w,102)), sim_fc[kind][min(w,102)][:, :H].sum(axis=1), H)) for w in weeks])
+        o = 90 if origin is None else origin
+        return one(origin_scale(hist_at(o), sim_fc[kind][o][:, :H].sum(axis=1), H))
 
     # ---- Forecast evaluation: validation + test origins (complete H=5) ----
     eval_res = {}
@@ -159,14 +167,14 @@ def main():
     offsets_xyz = np.array([0.01 if x == 'X' else (0.0 if x == 'Y' else -0.02) for x in xyz])
 
     def run_strategy(kind, alpha_vec, H=5, lt=4, lt_cv=0.0, seed=SEED):
-        ss = safety_stock(kind, alpha_vec, H)
-        val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks, H), ss, prices,
+        ss = safety_stock(kind, alpha_vec, H, weeks=val_weeks+test_weeks)
+        val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks, H), ss[:, :len(val_weeks)], prices,
                        lt_mean=lt, lt_cv=lt_cv, seed=seed, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :H].sum(axis=1))
         # carry state: pipeline keys are relative to val start; shift to test frame
         pipe = {k - len(val_weeks): v for k, v in val['end_pipeline'].items() if k >= len(val_weeks)}
         # orders arriving during test from validation orders: keys<0 in test frame = arrival week offset
         pipe = {k: v for k, v in pipe.items()}
-        test = simulate(F[:, test_weeks], cum_matrix(kind, test_weeks, H), ss, prices,
+        test = simulate(F[:, test_weeks], cum_matrix(kind, test_weeks, H), ss[:, len(val_weeks):], prices,
                         lt_mean=lt, lt_cv=lt_cv, seed=seed+1,
                         init_oh=val['end_oh'], init_pipeline=pipe)
         return val, test, ss
@@ -181,7 +189,7 @@ def main():
         best = None
         for delta in np.arange(-0.08, 0.0801, 0.002):
             alpha = np.clip(0.95 + delta + offsets, 0.50, 0.995)
-            ss = safety_stock(kind, alpha)
+            ss = safety_stock(kind, alpha, weeks=val_weeks)
             val = simulate(F[:, val_weeks], cum_matrix(kind, val_weeks), ss, prices, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :5].sum(axis=1))
             diff = abs(val['avg_inventory_amount'] - ref_budget) / ref_budget
             if best is None or diff < best[0]:
