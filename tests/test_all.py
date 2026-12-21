@@ -111,10 +111,10 @@ def test_lead_time_pmf_exact_mean_and_stress():
         pmf=lead_time_pmf(4,cv); mean=sum(k*v for k,v in pmf.items())
         assert abs(mean-4.0)<1e-4
 def test_sim_exact_conservation():
-    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
-    m=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_oh=np.full(5,50.0))
-    assert m['demand_units']==130*5
-    assert abs((m['demand_units']-m['stockout_units'])+m['stockout_units']-m['demand_units'])<1e-6
+    actual=np.full((5,13),10.0); cum=np.full((5,13),50.0); init=np.full(5,50.0)
+    m=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,init_oh=init)
+    assert abs(init.sum()+m['total_arrivals']-m['total_filled']-m['end_oh'].sum())<1e-6
+
 def test_val_to_test_no_missing_order_hole():
     actual=np.full((5,13),10.0); cum=np.full((5,13),50.0)
     val=simulate(actual,cum,np.zeros(5),np.ones(5),lt_mean=4,order_last_week=True,init_oh=np.full(5,50.0))

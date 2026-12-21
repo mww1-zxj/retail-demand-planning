@@ -25,7 +25,7 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 - Q1 分级预测 WAPE 0.706 vs 统一 0.705，选型 {'Erratic': 'lgbm_global', 'Intermittent': 'ma4', 'Lumpy': 'lgbm_global', 'Smooth': 'ma4'}；统一 Bias -14.8%。
 - Q2 D Fill 0.956 vs A 0.968，预算差 -0.2%；A类 Fill 0.987，C类 0.853（件数口径）。
-- Q3 α权衡安全库存金额与Fill见下表/图，99%为探索档：{'0.9': (82, 0.937), '0.95': (143, 0.968), '0.975': (220, 0.98), '0.99': (410, 0.992)}（万元, Fill）。
+- Q3 α=0.90→0.95→0.975 安全库存 822k→1434k→2197k，Fill 0.937→0.968→0.980；99%探索档 4101k / Fill 0.992。
 
 ## 方法纪律（V4）
 
@@ -52,4 +52,4 @@ streamlit run app.py      # 工作台
 pytest tests/ -q
 ```
 
-交付：`outputs/replenishment.xlsx` 补货计划、`outputs/anomalies.csv` 异常清单、`outputs/retail.db` + `sql/queries.sql`、`dashboard.html`、`docs/白皮书.md`、`docs/数据审计报告.md`。
+交付：`outputs/replenishment.xlsx` 补货计划、`outputs/anomalies.csv` 异常清单、`outputs/retail.db`（由 run_pipeline.py 本地生成）+ `sql/queries.sql`、`dashboard.html`、`docs/白皮书.md`、`docs/数据审计报告.md`。

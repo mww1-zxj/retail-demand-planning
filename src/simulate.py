@@ -46,15 +46,15 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
     if init_oh is None:
         base = init_cum_forecast if init_cum_forecast is not None else np.zeros(n)
         oh = np.maximum(base + ss0, 0)
-    demand_tot = filled = 0.0; amt_demand = amt_filled = 0.0
+    demand_tot = filled = 0.0; total_arrivals = 0.0; total_filled_all = 0.0; amt_demand = amt_filled = 0.0
     stockout_units = 0.0; stockout_weeks = 0; demand_weeks = 0; csl_hits = 0; weeks = 0
     inv_units = []; inv_amt = []
     per_sku_demand = np.zeros(n); per_sku_filled = np.zeros(n)
     for t in range(T):
         if t in pipeline:
-            oh = oh + pipeline.pop(t)
+            arr = pipeline.pop(t); total_arrivals += arr.sum(); oh = oh + arr
         d = actual[:, t]
-        fill = np.minimum(oh, d)
+        fill = np.minimum(oh, d); total_filled_all += fill.sum()
         oh = oh - fill
         short = d - fill
         if t >= metric_start:
@@ -96,6 +96,7 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
         'demand_units': float(demand_tot),
         'per_sku_demand': per_sku_demand, 'per_sku_filled': per_sku_filled,
         'end_oh': oh, 'end_pipeline': pipeline,
+        'total_arrivals': float(total_arrivals), 'total_filled': float(total_filled_all),
         'lt_pmf': {str(k): v for k, v in pmf.items()},
     }
     return m

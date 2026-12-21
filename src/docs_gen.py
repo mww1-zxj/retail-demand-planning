@@ -19,13 +19,14 @@ def main():
     ax.set_xticks(range(3), list('XYZ')); ax.set_yticks(range(3), list('ABC'))
     for i in range(3):
         for j in range(3):
-            ax.text(j, i, f"{grid[i,j]:.1f}%\n(n={m['nine_grid'][a+x]['skus']})", ha='center', va='center', color='white' if grid[i,j]>grid.max()*0.5 else 'black')
+            ax.text(j, i, f"{grid[i,j]:.1f}%\n(n={m['nine_grid']['ABC'[i]+'XYZ'[j]]['skus']})", ha='center', va='center', color='white' if grid[i,j]>grid.max()*0.5 else 'black')
     ax.set_title('ABC/XYZ sales share (%)'); fig.colorbar(im); fig.tight_layout()
     fig.savefig(f'{A}/nine_grid.png', dpi=200); plt.close(fig)
     # forecast FVA
     te = m['forecast_eval']['test']
     labels = list(te); wapes = [te[k]['wape'] for k in labels]
     fig, ax = plt.subplots(figsize=(7, 4))
+    ax.set_ylim(0, max(wapes)*1.18)
     ax.bar(labels, wapes, color=['#888','#4C78A8','#F58518','#54A24B'][:len(labels)])
     ax.set_ylabel('Test WAPE (h=1..5)'); ax.set_title('Forecast accuracy: unified vs tiered (shared pool)')
     for i, v in enumerate(wapes): ax.text(i, v, f"{v:.3f}\n(Bias {te[labels[i]]['bias']*100:+.1f}%)", ha='center', va='bottom')
@@ -40,10 +41,10 @@ def main():
     ax2 = ax.twinx(); ax2.plot(alphas, fills, marker='s', color='darkorange', label='Test fill rate')
     ax2.set_ylabel('Fill rate'); ax.set_title('Service level vs inventory tradeoff')
     import matplotlib.ticker as mticker
-    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e4:.0f}万'))
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e3:.0f}k'))
     l1,l2=ax.get_legend_handles_labels(),ax2.get_legend_handles_labels()
     ax.legend(l1[0]+l2[0], l1[1]+l2[1], loc='upper left')
-    ax.axvline(0.99, ls='--', color='gray'); ax.annotate('exploratory', (0.99, ss_amt[-1]))
+    ax.axvline(0.99, ls='--', color='gray'); ax.annotate('exploratory', (0.99, ss_amt[-1]), ha='right')
     fig.tight_layout(); fig.savefig(f'{A}/tradeoff.png', dpi=200); plt.close(fig)
     # strategies
     names = list(m['strategies'])
@@ -56,10 +57,10 @@ def main():
     ax.set_xlabel('Avg inventory amount (price proxy)'); ax.set_ylabel('Test fill rate (units)')
     ax.set_title('Four-group strategy comparison (budget-matched on validation)')
     import matplotlib.ticker as mticker
-    ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e4:.0f}万'))
+    ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v,_: f'{v/1e3:.0f}k'))
     ainv=m['strategies']['A_unified_uniform']['test']['avg_inventory_amount']
     ax.axvline(ainv, ls='--', color='gray'); ax.axvspan(ainv*0.97, ainv*1.03, color='gray', alpha=0.15)
-    ax.set_xlim(min(inv)*0.9, max(inv)*1.25)
+    ax.set_xlim(min(inv)*0.985, max(inv)*1.02)
     fig.tight_layout(); fig.savefig(f'{A}/strategies.png', dpi=200); plt.close(fig)
 
     a = m['audit']; S = m['strategies']; T = m['forecast_eval']['test']
@@ -91,7 +92,7 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 - Q1 分级预测 WAPE {T['tiered']['wape']:.3f} vs 统一 {T['unified']['wape']:.3f}，选型 {m['chosen_method_by_pattern']}；统一 Bias {T['unified']['bias']*100:+.1f}%。
 - Q2 D Fill {S['D_tiered_tieredABCXYZ']['test']['fill_rate_units']:.3f} vs A {S['A_unified_uniform']['test']['fill_rate_units']:.3f}，预算差 {S['D_tiered_tieredABCXYZ'].get('test_budget_vs_A_pct',0):+.1f}%；A类 Fill {m['class_fills']['D_tiered_tieredABCXYZ']['A']['fill_units']:.3f}，C类 {m['class_fills']['D_tiered_tieredABCXYZ']['C']['fill_units']:.3f}（件数口径）。
-- Q3 α权衡安全库存金额与Fill见下表/图，99%为探索档：{ {k:(round(v['ss_amount']/1e4), round(v['test']['fill_rate_units'],3)) for k,v in m['tradeoff_alpha'].items()} }（万元, Fill）。
+- Q3 α=0.90→0.95→0.975 安全库存 {m['tradeoff_alpha']['0.9']['ss_amount']/1e3:.0f}k→{m['tradeoff_alpha']['0.95']['ss_amount']/1e3:.0f}k→{m['tradeoff_alpha']['0.975']['ss_amount']/1e3:.0f}k，Fill {m['tradeoff_alpha']['0.9']['test']['fill_rate_units']:.3f}→{m['tradeoff_alpha']['0.95']['test']['fill_rate_units']:.3f}→{m['tradeoff_alpha']['0.975']['test']['fill_rate_units']:.3f}；99%探索档 {m['tradeoff_alpha']['0.99']['ss_amount']/1e3:.0f}k / Fill {m['tradeoff_alpha']['0.99']['test']['fill_rate_units']:.3f}。
 
 ## 方法纪律（V4）
 
@@ -118,7 +119,7 @@ streamlit run app.py      # 工作台
 pytest tests/ -q
 ```
 
-交付：`outputs/replenishment.xlsx` 补货计划、`outputs/anomalies.csv` 异常清单、`outputs/retail.db` + `sql/queries.sql`、`dashboard.html`、`docs/白皮书.md`、`docs/数据审计报告.md`。
+交付：`outputs/replenishment.xlsx` 补货计划、`outputs/anomalies.csv` 异常清单、`outputs/retail.db`（由 run_pipeline.py 本地生成）+ `sql/queries.sql`、`dashboard.html`、`docs/白皮书.md`、`docs/数据审计报告.md`。
 """
     open(os.path.join(ROOT, 'README.md'), 'w').write(readme)
     audit_md = f"""# 数据审计报告（实测）
