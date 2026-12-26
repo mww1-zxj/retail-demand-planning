@@ -87,6 +87,7 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 {strat_rows}
 
 - D−A Fill 差 bootstrap 95% CI：[{m['bootstrap']['ci95'][0]:+.3f}, {m['bootstrap']['ci95'][1]:+.3f}]（SKU 分层配对重抽样）。
+- 补货表（D 策略、第 {m['replenishment_summary']['decision_week']} 周末下单前快照）：{m['replenishment_summary']['skus']:,} 个 SKU 中 {m['replenishment_summary']['skus_with_suggested_order']:,} 个有净建议订货量，合计 {m['replenishment_summary']['total_suggested_units']:,.0f} 件 / {m['replenishment_summary']['total_suggested_amount']:,.0f}（售价口径），含 SKU/预测/安全库存/下单前在手/在途/库存位置/建议量/金额/风险等级。
 
 ## 结论解读（如实，数字动态读取 metrics.json）
 
@@ -96,7 +97,7 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 ## 方法纪律（V4）
 
-选模 CV（原点52-60，目标w53..w65，第2年冬春季）→ 误差校准 CV（不重叠 origins）→ 验证期预算匹配 → 测试期只评一次，四阶段分离；统一/分级预测共用候选池；取消单按决策时点处理、禁止跨周回写历史；下单周/到货周/保护期 H=L+RP 明确定义防一周偏差；随机交期离散分布、H_max=8；13 周测试只作单窗口结论并附稳定性/敏感性分析。
+选模 CV（原点52-60，目标w53..w65，第2年冬春季）→ 误差校准 CV（不重叠 origins）→ 验证期预算匹配 → 测试期只评一次，四阶段分离；统一/分级预测共用候选池。**防前视**：每个选模/校准原点独立用 as-of 历史（该原点前已知的取消、该原点前交易中位价）确定 SKU 资格与 ADI/CV² 形态，不使用训练期末（w77）的筛选/分类结果回看早期原点；主实验 SKU 集合与 ABC/XYZ 在训练期末冻结、只用于验证/测试。预测评分标签为预测期结束时已知的净需求，期后取消不回写标签。**取消回放**：库存仿真按发生时间回放——毛需求在购买周出库、配对取消在取消周退回入库（验证期退回 {m['cancellation_replay']['validation_returns']:,.0f} 件、测试期 {m['cancellation_replay']['test_returns']:,.0f} 件），不用把取消回扣到购买周的全期修正序列；安全库存校准残差用保护期内毛需求减同期退回的净流出。补货表保存下单前库存位置与本次真实建议量（下单后位置重算恒为零，不作数）。下单周/到货周/保护期 H=L+RP 明确定义防一周偏差；随机交期离散分布、H_max=8；13 周测试只作单窗口结论并附稳定性/敏感性分析。SQL 帕累托查询覆盖训练期 w0..w77 并乘参考价格，复现 ABC 匹配率 {m['sql_validation']['pareto_abc_match_rate']:.0%}（流水线内自动校验全部查询可运行、净补货预警非空）。
 
 ## 不宣称
 
@@ -147,7 +148,15 @@ pytest tests/ -q
 
 ## 规格要点
 
-104 完整自然周（训78/验13/测13）；H=L+RP=5，H_max=8；安全库存核心 SS=Q_α(E_H)，E_H=Actual−Forecast，严格样本外校准残差、按需求形态标准化池化；(R,S) 仿真事件序：到货→扣需求（Lost Sales）→盘点→下单，订单周末下单、t+1+L 周初到货；同随机流 CRN；预热用验证期、指标不入测试。
+104 完整自然周（训78/验13/测13）；H=L+RP=5，H_max=8；安全库存核心 SS=Q_α(E_H)，E_H=保护期净流出（毛需求−同期取消退回）−Forecast，严格样本外校准残差、按需求形态标准化池化；(R,S) 仿真事件序：到货→扣毛需求（Lost Sales）→取消退回入库→盘点→下单，订单周末下单、t+1+L 周初到货；同随机流 CRN；预热用验证期、指标不入测试。
+
+## 防前视与取消处理（审计修复）
+
+- 选模（原点52–60）与校准（原点66–72）逐原点 as-of 确定 SKU 资格与 ADI/CV² 形态：只用原点前已发生的取消与原点前交易价格，不用 w0–77 全训练期分类回看早期原点。各原点合格 SKU 数见 metrics.json 的 selection_origin_counts / calibration_origin_counts。主实验集合与 ABC/XYZ 于训练期末冻结，仅用于验证/测试。
+- 库存仿真按取消发生时间回放：购买周毛需求出库，取消周退回入库（同周内退回在扣需求之后、盘点下单之前，保守口径）。验证期退回 {m['cancellation_replay']['validation_returns']:,.0f} 件（毛需求 {m['cancellation_replay']['validation_gross_demand']:,.0f}），测试期退回 {m['cancellation_replay']['test_returns']:,.0f} 件（毛需求 {m['cancellation_replay']['test_gross_demand']:,.0f}）。把取消回扣购买周的全期修正序列会让未来取消改变过去库存，已停用。
+- 预测标签为预测期结束时已知的净需求；期后发生的取消不回写标签。
+- 补货表为 D 策略第 {m['replenishment_summary']['decision_week']} 周末的下单前快照：{m['replenishment_summary']['skus_with_suggested_order']:,} / {m['replenishment_summary']['skus']:,} 个 SKU 建议订货合计 {m['replenishment_summary']['total_suggested_units']:,.0f} 件 / {m['replenishment_summary']['total_suggested_amount']:,.0f}（售价口径）。下单后库存位置已被订单抬到目标 S，用其重算建议量恒为零——旧表全零即此因，已修复并有回归测试。
+- SQL：training_demand_long 为训练期末 as-of 的 w0–77 净需求，帕累托查询 SUM(qty)×ref_price 复现 ABC（匹配率 {m['sql_validation']['pareto_abc_match_rate']:.0%}，流水线自动校验）；净补货预警返回 {m['sql_validation']['net_replenishment_alert_rows']:,} 行。
 
 ## 数据审计
 见 docs/数据审计报告.md。
@@ -168,17 +177,37 @@ origin_scale随原点动态。
 单一英国礼品零售商 2009–2011 数据、批发客户多；无成本/真实库存/交期；仅 1 个完整历史圣诞周期；13 周测试统计功效有限。结论为方法论验证，不代表当下市场；代码可换数据重跑。
 """
     open(os.path.join(ROOT, 'docs', '白皮书.md'), 'w').write(wp)
-    dash = f"""<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
-<title>零售需求计划工作台</title><style>body{{font-family:sans-serif;max-width:1000px;margin:auto;padding:20px}}
-img{{max-width:100%}}table{{border-collapse:collapse}}td,th{{border:1px solid #ccc;padding:6px}}</style></head><body>
-<h1>基于真实零售交易数据的需求预测与差异化库存计划优化</h1>
-<p>主实验 SKU {m['n_main_skus']:,}；测试 WAPE 统一 {T['unified']['wape']:.3f} / 分级 {T['tiered']['wape']:.3f}。
-销量为可观测需求代理，库存金额为售价代理。</p>
-<h2>九宫格</h2><img src="assets/nine_grid.png">
-<h2>预测与 FVA</h2><img src="assets/forecast_fva.png">
-<h2>服务水平—库存权衡</h2><img src="assets/tradeoff.png">
-<h2>四组对照</h2><img src="assets/strategies.png">
-<p>详见 README.md 与 outputs/metrics.json。</p></body></html>"""
+    import pandas as pd
+    repl = pd.read_csv(os.path.join(ROOT, 'outputs', 'replenishment.csv'))
+    anom = pd.read_csv(os.path.join(ROOT, 'outputs', 'anomalies.csv'))
+    strat_tbl = pd.DataFrame({k: {'Fill(件)': v['test']['fill_rate_units'],
+                                  'Fill(额)': v['test']['fill_rate_amount'],
+                                  'CSL': v['test']['csl_demand_weeks'],
+                                  '平均库存金额': v['test']['avg_inventory_amount'],
+                                  '缺货件数': v['test']['stockout_units']}
+                              for k, v in S.items()}).T
+    top_repl = repl.sort_values('suggested_order_amount', ascending=False).head(30)[
+        ['sku','abc','xyz','pattern','forecast_5w','safety_stock','on_hand_before_order',
+         'on_order_before_order','net_suggested_order','suggested_order_amount','risk_level']]
+    rs = m['replenishment_summary']
+    dash = f"""<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>零售需求计划工作台</title>
+<style>body{{font-family:sans-serif;max-width:1100px;margin:auto;padding:20px}}.kpi{{display:flex;gap:12px;flex-wrap:wrap}}.card{{border:1px solid #ccc;border-radius:8px;padding:12px;flex:1;min-width:140px}}table{{border-collapse:collapse;font-size:12px}}td,th{{border:1px solid #ccc;padding:4px}}img{{max-width:100%}}.tab{{display:none}}</style>
+<script>function show(id){{document.querySelectorAll('.tab').forEach(e=>e.style.display='none');document.getElementById(id).style.display='block'}}</script></head><body>
+<h1>零售需求计划工作台</h1><div class="kpi">
+<div class="card">主实验SKU<br><b>{m['n_main_skus']:,}</b></div>
+<div class="card">统一WAPE<br><b>{T['unified']['wape']:.3f}</b></div>
+<div class="card">分级WAPE<br><b>{T['tiered']['wape']:.3f}</b></div>
+<div class="card">A Fill<br><b>{S['A_unified_uniform']['test']['fill_rate_units']:.3f}</b></div>
+<div class="card">D Fill<br><b>{S['D_tiered_tieredABCXYZ']['test']['fill_rate_units']:.3f}</b></div>
+<div class="card">补货建议SKU<br><b>{rs['skus_with_suggested_order']:,}</b> / {rs['skus']:,}</div>
+<div class="card">建议订货金额<br><b>{rs['total_suggested_amount']:,.0f}</b></div></div>
+<p>销量为可观测需求代理，库存金额为售价口径代理；取消按发生周退回回放，补货表为第{rs['decision_week']}周末下单前快照。</p>
+<p><button onclick="show('t1')">总览</button><button onclick="show('t2')">四组对照</button><button onclick="show('t3')">补货TOP30</button><button onclick="show('t4')">异常TOP30</button></p>
+<div id="t1" class="tab" style="display:block"><img src="assets/nine_grid.png"><img src="assets/forecast_fva.png"><img src="assets/tradeoff.png"><img src="assets/strategies.png"></div>
+<div id="t2" class="tab">{strat_tbl.to_html(float_format=lambda x: f'{x:,.3f}')}</div>
+<div id="t3" class="tab">{top_repl.to_html(index=False, float_format=lambda x: f'{x:,.1f}')}</div>
+<div id="t4" class="tab">{anom.head(30).to_html(index=False)}</div>
+<p>详见 README.md、docs/白皮书.md 与 outputs/metrics.json。</p></body></html>"""
     open(os.path.join(ROOT, 'dashboard.html'), 'w').write(dash)
     print('docs done')
 

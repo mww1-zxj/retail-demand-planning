@@ -162,16 +162,53 @@ def asof_history(P, adj_rows, origin):
     return np.maximum(H, 0)
 
 def final_series(P, adj_rows):
+    """Ex-post net series: paired qty deducted from the ORIGINAL purchase
+    week regardless of when the cancellation occurred. This uses future
+    cancellation information, so it must NOT drive the inventory replay
+    (see returns_matrix / gross replay in run_pipeline). Retained only as
+    a diagnostic / ex-post net-demand reference."""
     F = P.copy()
     for s, ow, cw, q in adj_rows:
         if 0 <= ow < N_WEEKS:
             F[s, ow] -= q
     return np.maximum(F, 0)
 
-def reference_prices(pos, skus):
-    tr = pos[pos.week < TRAIN_END]
+def returns_matrix(shape, adj_rows):
+    """Paired-cancellation qty placed in the week the cancellation
+    OCCURRED (cancel week), for as-of inventory replay: gross demand
+    leaves stock in the purchase week, the cancelled qty returns to
+    stock in the cancel week. Cancellations after the last week are
+    outside the replay horizon and dropped."""
+    R = np.zeros(shape)
+    for s, ow, cw, q in adj_rows:
+        if 0 <= cw < shape[1]:
+            R[s, cw] += q
+    return R
+
+def asof_net_slice(P, adj_rows, origin, horizon):
+    """Realised net demand for target weeks origin+1..origin+horizon as
+    known at the END of the horizon: cancellations occurring after the
+    horizon do not rewrite the label (no post-horizon lookahead)."""
+    hist = asof_history(P, adj_rows, origin + horizon)
+    return hist[:, origin + 1:origin + 1 + horizon]
+
+def classify_asof(P, adj_rows, prices_asof, origin):
+    """SKU eligibility + ABC/XYZ + ADI/CV2 pattern using only information
+    available at the end of `origin` (history weeks 0..origin as known
+    then, reference prices from transactions up to `origin`). Early
+    model-selection / calibration origins must use this, not the
+    train-end (week 77) classification."""
+    hist = asof_history(P, adj_rows, origin)
+    return select_and_classify(hist, prices_asof, train_end=origin + 1)
+
+def reference_prices_asof(pos, skus, origin):
+    """Median transaction price using only weeks <= origin."""
+    tr = pos[pos.week <= origin]
     med = tr.groupby('sku').price.median()
     return np.array([med.get(s, np.nan) for s in skus], dtype=float)
+
+def reference_prices(pos, skus):
+    return reference_prices_asof(pos, skus, TRAIN_END - 1)
 
 def select_and_classify(final, prices, train_end=TRAIN_END):
     """Selection + ABC/XYZ + ADI/CV2 using training weeks only. Pure function
@@ -186,7 +223,7 @@ def select_and_classify(final, prices, train_end=TRAIN_END):
     watch = eligible & (gap > 13) & (gap <= 26)
     main = eligible & ~dormant
     sales = tr.sum(axis=1) * np.nan_to_num(prices)
-    order = np.argsort(-sales)
+    order = np.lexsort((np.arange(len(sales)), -sales))  # ties: sku order, matches SQL ORDER BY sales DESC, sku
     abc = np.full(len(final), 'C', dtype=object)
     # cumulative share computed over main SKUs only
     main_order = [i for i in order if main[i]]

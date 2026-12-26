@@ -147,3 +147,70 @@ def test_lt_cv_stress_not_better():
     base=simulate(actual,cum,np.zeros(200),np.ones(200),lt_mean=4,lt_cv=0.0,init_oh=np.full(200,50.0))
     stress=simulate(actual,cum,np.zeros(200),np.ones(200),lt_mean=4,lt_cv=0.5,init_oh=np.full(200,50.0))
     assert stress['fill_rate_units']<=base['fill_rate_units']+0.02
+
+# --- P1 audit fixes (2026-12-26): replenishment snapshot, cancellation
+# replay timing, per-origin classification, SQL Pareto reproduction ---
+from src.data import returns_matrix, asof_net_slice, classify_asof
+
+def test_returns_restock_in_cancel_week_not_purchase_week():
+    # buy 10 in week0 (filled from init stock), cancelled in week2,
+    # demand again week3: only as-of replay makes week3 fillable, and the
+    # return must not fill demand in week1 (before it occurred).
+    actual = np.array([[10., 10., 0., 10.]])
+    cum = np.zeros((1, 4)); ss = np.zeros(1); prices = np.ones(1)
+    R = returns_matrix((1, 4), [(0, 0, 2, 10.0)])
+    assert R[0].tolist() == [0., 0., 10., 0.]
+    m = simulate(actual, cum, ss, prices, lt_mean=4,
+                 init_oh=np.array([10.]), returns=R)
+    # week0 filled 10, week1 stockout 10, week2 return +10, week3 filled 10
+    assert m['stockout_units'] == 10 and m['total_filled'] == 20
+    assert m['total_returns'] == 10
+
+def test_conservation_with_returns():
+    rng = np.random.default_rng(5)
+    actual = rng.poisson(8, size=(20, 13)).astype(float)
+    R = rng.poisson(1, size=(20, 13)).astype(float)
+    init = np.full(20, 40.0)
+    m = simulate(actual, np.full((20, 13), 40.0), np.zeros(20), np.ones(20),
+                 lt_mean=4, init_oh=init, returns=R)
+    lhs = init.sum() + m['total_arrivals'] + m['total_returns'] - m['total_filled']
+    assert abs(lhs - m['end_oh'].sum()) < 1e-6
+
+def test_last_order_snapshot_is_pre_order_not_post_order():
+    # S=100, on hand 30, no pipeline: suggested 70. A post-order
+    # recomputation would give max(ceil(100-(30+70)),0)=0 for every SKU.
+    actual = np.zeros((1, 1)); cum = np.full((1, 1), 100.0)
+    m = simulate(actual, cum, np.zeros(1), np.ones(1), lt_mean=4,
+                 init_oh=np.array([30.]), order_last_week=True)
+    snap = m['last_order']
+    assert snap['inv_position_before_order'][0] == 30
+    assert snap['suggested_order'][0] == 70
+    assert snap['suggested_order'][0] == max(np.ceil(
+        snap['target_S'][0] - snap['inv_position_before_order'][0]), 0)
+
+def test_classify_asof_ignores_future_weeks():
+    rng = np.random.default_rng(6)
+    P = rng.poisson(3, size=(200, 104)).astype(float)
+    adj = [(0, 10, 60, 5.0), (1, 55, 58, 3.0)]  # cancels after / before origin 56
+    prices = rng.uniform(1, 5, 200)
+    c1 = classify_asof(P, adj, prices, origin=56)
+    P2 = P.copy(); P2[:, 57:] = 9999  # tamper everything after origin
+    c2 = classify_asof(P2, adj, prices, origin=56)
+    for k in ('main', 'eligible', 'dormant', 'abc', 'xyz', 'pattern'):
+        assert np.array_equal(c1[k], c2[k]), k
+
+def test_asof_net_slice_no_post_horizon_cancellation():
+    P = np.zeros((1, 20)); P[0, 11] = 100; P[0, 12] = 50
+    # origin 10, horizon 5 -> target weeks 11..15, label known at end of 15.
+    # cancel of week11 purchase occurs week18 (after horizon): label keeps 100.
+    # cancel of week12 purchase occurs week14 (inside): label drops to 0.
+    adj = [(0, 11, 18, 100.0), (0, 12, 14, 50.0)]
+    lab = asof_net_slice(P, adj, origin=10, horizon=5)
+    assert lab[0, 0] == 100 and lab[0, 1] == 0
+
+def test_sql_pareto_covers_training_and_price():
+    sql = open(os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), 'sql', 'queries.sql')).read()
+    assert 'training_demand_long' in sql and 'ref_price' in sql
+    assert 'BETWEEN 0 AND 77' in sql
+    assert 'w0+w1+w2' not in sql.replace(' ', '')
