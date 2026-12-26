@@ -1,740 +1,325 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>零售需求计划工作台</title>
-<style>body{font-family:sans-serif;max-width:1100px;margin:auto;padding:20px}.kpi{display:flex;gap:12px;flex-wrap:wrap}.card{border:1px solid #ccc;border-radius:8px;padding:12px;flex:1;min-width:140px}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #ccc;padding:4px}img{max-width:100%}.tab{display:none}</style>
-<script>function show(id){document.querySelectorAll('.tab').forEach(e=>e.style.display='none');document.getElementById(id).style.display='block'}</script></head><body>
-<h1>零售需求计划工作台</h1><div class="kpi">
-<div class="card">主实验SKU<br><b>2,585</b></div>
-<div class="card">统一WAPE<br><b>0.705</b></div>
-<div class="card">分级WAPE<br><b>0.710</b></div>
-<div class="card">A Fill<br><b>0.961</b></div>
-<div class="card">D Fill<br><b>0.950</b></div>
-<div class="card">补货建议SKU<br><b>223</b> / 2,585</div>
-<div class="card">建议订货金额<br><b>43,012</b></div></div>
-<p>销量为可观测需求代理，库存金额为售价口径代理；取消按发生周退回回放，补货表为第90周末下单前快照。</p>
-<p><button onclick="show('t1')">总览</button><button onclick="show('t2')">四组对照</button><button onclick="show('t3')">补货TOP30</button><button onclick="show('t4')">异常TOP30</button></p>
-<div id="t1" class="tab" style="display:block"><img src="assets/nine_grid.png"><img src="assets/forecast_fva.png"><img src="assets/tradeoff.png"><img src="assets/strategies.png"></div>
-<div id="t2" class="tab"><table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Fill(件)</th>
-      <th>Fill(额)</th>
-      <th>CSL</th>
-      <th>平均库存金额</th>
-      <th>缺货件数</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>A_unified_uniform</th>
-      <td>0.961</td>
-      <td>0.953</td>
-      <td>0.979</td>
-      <td>2,585,179.160</td>
-      <td>43,741.419</td>
-    </tr>
-    <tr>
-      <th>B_tiered_uniform</th>
-      <td>0.960</td>
-      <td>0.952</td>
-      <td>0.976</td>
-      <td>2,554,100.301</td>
-      <td>44,031.136</td>
-    </tr>
-    <tr>
-      <th>C_unified_tieredABCXYZ</th>
-      <td>0.951</td>
-      <td>0.946</td>
-      <td>0.965</td>
-      <td>2,489,010.427</td>
-      <td>54,335.832</td>
-    </tr>
-    <tr>
-      <th>D_tiered_tieredABCXYZ</th>
-      <td>0.950</td>
-      <td>0.946</td>
-      <td>0.959</td>
-      <td>2,453,801.498</td>
-      <td>55,924.093</td>
-    </tr>
-    <tr>
-      <th>C_unified_tieredABC</th>
-      <td>0.953</td>
-      <td>0.949</td>
-      <td>0.967</td>
-      <td>2,564,930.143</td>
-      <td>52,516.937</td>
-    </tr>
-    <tr>
-      <th>D_tiered_tieredABC</th>
-      <td>0.951</td>
-      <td>0.948</td>
-      <td>0.962</td>
-      <td>2,528,835.037</td>
-      <td>53,920.384</td>
-    </tr>
-  </tbody>
-</table></div>
-<div id="t3" class="tab"><table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>sku</th>
-      <th>abc</th>
-      <th>xyz</th>
-      <th>pattern</th>
-      <th>forecast_5w</th>
-      <th>safety_stock</th>
-      <th>on_hand_before_order</th>
-      <th>on_order_before_order</th>
-      <th>net_suggested_order</th>
-      <th>suggested_order_amount</th>
-      <th>risk_level</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>71477</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>957.2</td>
-      <td>5,140.7</td>
-      <td>4,826.7</td>
-      <td>0.0</td>
-      <td>1,272.0</td>
-      <td>4,134.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>82484</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>567.2</td>
-      <td>1,398.7</td>
-      <td>1,228.9</td>
-      <td>106.0</td>
-      <td>631.0</td>
-      <td>4,070.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21915</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>1,870.0</td>
-      <td>4,531.7</td>
-      <td>710.1</td>
-      <td>3,797.0</td>
-      <td>1,895.0</td>
-      <td>2,368.8</td>
-      <td>高</td>
-    </tr>
-    <tr>
-      <td>82482</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Smooth</td>
-      <td>956.6</td>
-      <td>1,873.8</td>
-      <td>1,606.7</td>
-      <td>461.0</td>
-      <td>763.0</td>
-      <td>1,945.6</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22492</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Intermittent</td>
-      <td>2,329.3</td>
-      <td>5,230.4</td>
-      <td>3,229.9</td>
-      <td>1,546.0</td>
-      <td>2,784.0</td>
-      <td>1,809.6</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>79321</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>787.1</td>
-      <td>1,738.4</td>
-      <td>1,731.8</td>
-      <td>460.0</td>
-      <td>334.0</td>
-      <td>1,653.3</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22189</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>739.3</td>
-      <td>1,637.1</td>
-      <td>2,016.8</td>
-      <td>0.0</td>
-      <td>360.0</td>
-      <td>1,422.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22385</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Erratic</td>
-      <td>877.0</td>
-      <td>2,695.0</td>
-      <td>1,922.7</td>
-      <td>1,020.0</td>
-      <td>630.0</td>
-      <td>1,228.5</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84947</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Erratic</td>
-      <td>804.2</td>
-      <td>2,342.9</td>
-      <td>2,372.0</td>
-      <td>0.0</td>
-      <td>776.0</td>
-      <td>970.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21497</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Erratic</td>
-      <td>741.5</td>
-      <td>2,668.4</td>
-      <td>903.7</td>
-      <td>864.0</td>
-      <td>1,643.0</td>
-      <td>690.1</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22113</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>215.0</td>
-      <td>855.6</td>
-      <td>695.0</td>
-      <td>195.0</td>
-      <td>181.0</td>
-      <td>678.8</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84968F</td>
-      <td>B</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>23.3</td>
-      <td>59.6</td>
-      <td>31.3</td>
-      <td>0.0</td>
-      <td>52.0</td>
-      <td>663.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21791</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>905.2</td>
-      <td>1,889.4</td>
-      <td>395.8</td>
-      <td>1,886.0</td>
-      <td>513.0</td>
-      <td>641.2</td>
-      <td>高</td>
-    </tr>
-    <tr>
-      <td>84212</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>778.2</td>
-      <td>2,879.1</td>
-      <td>2,674.4</td>
-      <td>0.0</td>
-      <td>983.0</td>
-      <td>639.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22551</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Erratic</td>
-      <td>866.4</td>
-      <td>2,399.2</td>
-      <td>2,425.5</td>
-      <td>471.0</td>
-      <td>370.0</td>
-      <td>610.5</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84030E</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>93.8</td>
-      <td>385.5</td>
-      <td>270.1</td>
-      <td>83.0</td>
-      <td>127.0</td>
-      <td>539.8</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21098</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>380.4</td>
-      <td>1,506.4</td>
-      <td>0.0</td>
-      <td>1,473.0</td>
-      <td>414.0</td>
-      <td>517.5</td>
-      <td>高</td>
-    </tr>
-    <tr>
-      <td>84029E</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>229.7</td>
-      <td>317.4</td>
-      <td>67.2</td>
-      <td>343.0</td>
-      <td>137.0</td>
-      <td>513.8</td>
-      <td>高</td>
-    </tr>
-    <tr>
-      <td>21888</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>146.0</td>
-      <td>332.0</td>
-      <td>341.8</td>
-      <td>0.0</td>
-      <td>137.0</td>
-      <td>513.8</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22112</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>382.5</td>
-      <td>721.2</td>
-      <td>511.5</td>
-      <td>492.0</td>
-      <td>101.0</td>
-      <td>500.0</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84945</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Erratic</td>
-      <td>793.9</td>
-      <td>1,569.7</td>
-      <td>1,791.1</td>
-      <td>0.0</td>
-      <td>573.0</td>
-      <td>487.1</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>85099B</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Smooth</td>
-      <td>3,418.6</td>
-      <td>8,028.6</td>
-      <td>6,610.6</td>
-      <td>4,608.0</td>
-      <td>229.0</td>
-      <td>446.6</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>82494L</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Smooth</td>
-      <td>667.4</td>
-      <td>1,277.3</td>
-      <td>1,246.3</td>
-      <td>553.0</td>
-      <td>146.0</td>
-      <td>430.7</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84968E</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>21.1</td>
-      <td>94.1</td>
-      <td>82.5</td>
-      <td>0.0</td>
-      <td>33.0</td>
-      <td>420.8</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22625</td>
-      <td>A</td>
-      <td>Z</td>
-      <td>Intermittent</td>
-      <td>133.8</td>
-      <td>331.0</td>
-      <td>258.5</td>
-      <td>158.0</td>
-      <td>49.0</td>
-      <td>416.5</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21930</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Erratic</td>
-      <td>536.4</td>
-      <td>1,815.5</td>
-      <td>1,726.2</td>
-      <td>430.0</td>
-      <td>196.0</td>
-      <td>382.2</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>21422</td>
-      <td>B</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>89.2</td>
-      <td>372.2</td>
-      <td>14.1</td>
-      <td>0.0</td>
-      <td>448.0</td>
-      <td>380.8</td>
-      <td>中</td>
-    </tr>
-    <tr>
-      <td>21080</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Smooth</td>
-      <td>1,172.8</td>
-      <td>2,255.2</td>
-      <td>2,745.9</td>
-      <td>236.0</td>
-      <td>447.0</td>
-      <td>379.9</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>84660B</td>
-      <td>C</td>
-      <td>Z</td>
-      <td>Lumpy</td>
-      <td>167.9</td>
-      <td>301.6</td>
-      <td>303.0</td>
-      <td>70.0</td>
-      <td>97.0</td>
-      <td>363.8</td>
-      <td>低</td>
-    </tr>
-    <tr>
-      <td>22457</td>
-      <td>A</td>
-      <td>Y</td>
-      <td>Intermittent</td>
-      <td>707.8</td>
-      <td>2,564.5</td>
-      <td>2,884.4</td>
-      <td>265.0</td>
-      <td>123.0</td>
-      <td>362.9</td>
-      <td>低</td>
-    </tr>
-  </tbody>
-</table></div>
-<div id="t4" class="tab"><table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>sku</th>
-      <th>class</th>
-      <th>anomaly</th>
-      <th>risk</th>
-      <th>action</th>
-      <th>window_tag</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>10002</td>
-      <td>AZ</td>
-      <td>A类近期零销量(疑似停售)</td>
-      <td>高</td>
-      <td>核查停售/缺货</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>10133</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>15030</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>15044B</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16008</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16014</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16020C</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16045</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16046</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16052</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16161G</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16162L</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16202B</td>
-      <td>AZ</td>
-      <td>A类近期零销量(疑似停售)</td>
-      <td>高</td>
-      <td>核查停售/缺货</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16216</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16218</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16219</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>16259</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>17012D</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20664</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20667</td>
-      <td>CZ</td>
-      <td>销量突增&gt;3倍</td>
-      <td>中</td>
-      <td>核实一次性大单</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20681</td>
-      <td>AY</td>
-      <td>A类近期零销量(疑似停售)</td>
-      <td>高</td>
-      <td>核查停售/缺货</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20731</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20748</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20755</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20756</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20757</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20758</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20759</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20760</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-    <tr>
-      <td>20773</td>
-      <td>AZ</td>
-      <td>A类块状需求</td>
-      <td>中</td>
-      <td>分位数安全库存复核</td>
-      <td>pre_origin90</td>
-    </tr>
-  </tbody>
-</table></div>
-<p>详见 README.md、docs/白皮书.md 与 outputs/metrics.json。</p></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>零售需求计划与库存优化看板</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --high-bg: #fee2e2;
+    --high-fg: #b91c1c;
+    --med-bg: #fef3c7;
+    --med-fg: #92400e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { margin-bottom: 20px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 18px 0 22px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .kpi .val { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .box h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .box p.note { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .chart-grid img { width: 100%; height: auto; border-radius: 6px; display: block; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { background: #f9fafb; font-weight: 600; font-size: 12px; color: #374151; }
+  tbody tr:nth-child(even) { background: #fcfcfd; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+  td.hl { color: #b91c1c; font-weight: 700; }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 3px;
+  }
+  .badge-a { background: #dbeafe; color: #1d4ed8; }
+  .badge-b { background: #e0f2fe; color: #0369a1; }
+  .badge-c { background: #f3f4f6; color: #4b5563; }
+  .badge-high { background: var(--high-bg); color: var(--high-fg); }
+  .badge-med { background: var(--med-bg); color: var(--med-fg); }
+  footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
+  @media (max-width: 860px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chart-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>基于真实零售交易数据的需求预测与差异化库存计划优化</h1>
+    <p>UCI Online Retail II（104 自然周 · 训 78 / 验 13 / 测 13）｜模型后端：LGBMRegressor（Tweedie）｜销量为可观测需求代理，库存金额为售价口径代理</p>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="label">主实验 SKU</div>
+      <div class="val">2,585</div>
+      <div class="sub">销售额覆盖 80.8% · 休眠隔离 486</div>
+    </div>
+    <div class="kpi">
+      <div class="label">统一预测 WAPE / Bias</div>
+      <div class="val">0.705 / -15.0%</div>
+      <div class="sub">分级 WAPE 0.710 · 季节朴素 1.258</div>
+    </div>
+    <div class="kpi">
+      <div class="label">策略 A Fill / CSL</div>
+      <div class="val">0.961 / 0.979</div>
+      <div class="sub">平均库存 2,585,179</div>
+    </div>
+    <div class="kpi">
+      <div class="label">D vs A 预算差 / Fill 差</div>
+      <div class="val">-5.1% / -1.1pp</div>
+      <div class="sub">Bootstrap 95% CI [-0.016, -0.006]</div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="overview">总览与图表</button>
+    <button class="tab-btn" data-tab="strategies">四组策略与分层</button>
+    <button class="tab-btn" data-tab="replenishment">补货计划 TOP30</button>
+    <button class="tab-btn" data-tab="anomalies">异常清单 TOP30</button>
+  </nav>
+
+  <section id="overview" class="panel active">
+    <div class="chart-grid">
+      <div class="box"><h2>ABC/XYZ 销售额占比与 SKU 分布</h2><img src="assets/nine_grid.png" alt="九宫格"></div>
+      <div class="box"><h2>预测准确率对比（WAPE 与 Bias）</h2><img src="assets/forecast_fva.png" alt="预测 FVA"></div>
+      <div class="box"><h2>服务水平 — 安全库存权衡曲线</h2><img src="assets/tradeoff.png" alt="权衡曲线"></div>
+      <div class="box"><h2>四组对照（验证期预算 ±3% 判定带）</h2><img src="assets/strategies.png" alt="四组对照"></div>
+    </div>
+  </section>
+
+  <section id="strategies" class="panel">
+    <div class="box">
+      <h2>四组主策略与消融对照（测试期 13 周，预算在验证期对齐冻结）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>策略</th><th class="num">Fill(件)</th><th class="num">Fill(额)</th>
+            <th class="num">CSL(有需求周)</th><th class="num">平均库存金额</th>
+            <th class="num">预算 vs A</th><th class="num">缺货件数</th>
+          </tr></thead>
+          <tbody><tr><td class='mono'>A_unified_uniform</td><td class='num'>0.961</td><td class='num'>0.953</td><td class='num'>0.979</td><td class='num'>2,585,179</td><td class='num'>+0.0%</td><td class='num'>43,741</td></tr>
+<tr><td class='mono'>B_tiered_uniform</td><td class='num'>0.960</td><td class='num'>0.952</td><td class='num'>0.976</td><td class='num'>2,554,100</td><td class='num'>-1.2%</td><td class='num'>44,031</td></tr>
+<tr><td class='mono'>C_unified_tieredABCXYZ</td><td class='num'>0.951</td><td class='num'>0.946</td><td class='num'>0.965</td><td class='num'>2,489,010</td><td class='num'>-3.7%</td><td class='num'>54,336</td></tr>
+<tr><td class='mono'>D_tiered_tieredABCXYZ</td><td class='num'>0.950</td><td class='num'>0.946</td><td class='num'>0.959</td><td class='num'>2,453,801</td><td class='num'>-5.1%</td><td class='num'>55,924</td></tr>
+<tr><td class='mono'>C_unified_tieredABC</td><td class='num'>0.953</td><td class='num'>0.949</td><td class='num'>0.967</td><td class='num'>2,564,930</td><td class='num'>-0.8%</td><td class='num'>52,517</td></tr>
+<tr><td class='mono'>D_tiered_tieredABC</td><td class='num'>0.951</td><td class='num'>0.948</td><td class='num'>0.962</td><td class='num'>2,528,835</td><td class='num'>-2.2%</td><td class='num'>53,920</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="box">
+      <h2>A / B / C 分层满足率（件数 Fill / 金额 Fill）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>策略</th><th class="num">A 类</th><th class="num">B 类</th><th class="num">C 类</th>
+          </tr></thead>
+          <tbody><tr><td class='mono'>A_unified_uniform</td><td class='num'>0.978 / 0.971</td><td class='num'>0.930 / 0.901</td><td class='num'>0.912 / 0.874</td></tr>
+<tr><td class='mono'>B_tiered_uniform</td><td class='num'>0.978 / 0.971</td><td class='num'>0.930 / 0.901</td><td class='num'>0.910 / 0.868</td></tr>
+<tr><td class='mono'>C_unified_tieredABCXYZ</td><td class='num'>0.983 / 0.976</td><td class='num'>0.910 / 0.873</td><td class='num'>0.840 / 0.800</td></tr>
+<tr><td class='mono'>D_tiered_tieredABCXYZ</td><td class='num'>0.983 / 0.976</td><td class='num'>0.910 / 0.873</td><td class='num'>0.828 / 0.789</td></tr>
+<tr><td class='mono'>C_unified_tieredABC</td><td class='num'>0.983 / 0.976</td><td class='num'>0.914 / 0.879</td><td class='num'>0.846 / 0.807</td></tr>
+<tr><td class='mono'>D_tiered_tieredABC</td><td class='num'>0.983 / 0.976</td><td class='num'>0.914 / 0.879</td><td class='num'>0.836 / 0.796</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="box">
+      <h2>交期与波动压力测试（策略 D，随机交期均值精确校准为 4.000 周）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>情景</th><th class="num">期望交期(周)</th><th class="num">Fill(件)</th>
+            <th class="num">Fill(额)</th><th class="num">CSL</th>
+            <th class="num">平均库存金额</th><th class="num">缺货件数</th>
+          </tr></thead>
+          <tbody><tr><td>LT=1 周, cv=0.0 (H=2)</td><td class='num'>1.000</td><td class='num'>0.939</td><td class='num'>0.935</td><td class='num'>0.936</td><td class='num'>1,010,219</td><td class='num'>68,064</td></tr>
+<tr><td>LT=2 周, cv=0.0 (H=3)</td><td class='num'>2.000</td><td class='num'>0.954</td><td class='num'>0.948</td><td class='num'>0.957</td><td class='num'>1,667,479</td><td class='num'>51,316</td></tr>
+<tr><td>LT=4 周, cv=0.0 (H=5, 基准)</td><td class='num'>4.000</td><td class='num'>0.950</td><td class='num'>0.946</td><td class='num'>0.959</td><td class='num'>2,453,801</td><td class='num'>55,924</td></tr>
+<tr><td>LT=4 周, cv=0.3 (压力测试)</td><td class='num'>4.000</td><td class='num'>0.948</td><td class='num'>0.944</td><td class='num'>0.958</td><td class='num'>2,453,087</td><td class='num'>58,201</td></tr>
+<tr><td>LT=4 周, cv=0.5 (压力测试)</td><td class='num'>4.000</td><td class='num'>0.949</td><td class='num'>0.945</td><td class='num'>0.959</td><td class='num'>2,449,468</td><td class='num'>56,619</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="replenishment" class="panel">
+    <div class="box">
+      <h2>第90周末下单前补货计划 TOP30（按建议订货金额排序）</h2>
+      <p class="note">数据来源：<code>outputs/replenishment.csv</code>（D 策略下单前快照，共 2,585 个主实验 SKU，其中 223 个有净建议订货量，合计 25,501 件 / 43,012）；净建议订货量 = max(ceil(target_S − 下单前在手 − 下单前在途), 0)。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>SKU</th><th>ABC/XYZ</th><th>形态</th><th class="num">参考价</th>
+            <th class="num">5周预测</th><th class="num">安全库存</th><th class="num">目标水位 S</th>
+            <th class="num">下单前在手</th><th class="num">下单前在途</th><th class="num">净建议订货</th><th class="num">建议金额</th><th>风险</th>
+          </tr></thead>
+          <tbody><tr><td>71477</td><td><span class='badge badge-a'>A</span>Z</td><td>Lumpy</td><td class='num'>3.25</td><td class='num'>957.2</td><td class='num'>5,140.7</td><td class='num'>6,098.0</td><td class='num'>4,826.7</td><td class='num'>0.0</td><td class='num hl'>1,272</td><td class='num'>4,134</td><td>低</td></tr>
+<tr><td>82484</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>6.45</td><td class='num'>567.2</td><td class='num'>1,398.7</td><td class='num'>1,965.9</td><td class='num'>1,228.9</td><td class='num'>106.0</td><td class='num hl'>631</td><td class='num'>4,070</td><td>低</td></tr>
+<tr><td>21915</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>1.25</td><td class='num'>1,870.0</td><td class='num'>4,531.7</td><td class='num'>6,401.7</td><td class='num'>710.1</td><td class='num'>3,797.0</td><td class='num hl'>1,895</td><td class='num'>2,369</td><td>高</td></tr>
+<tr><td>82482</td><td><span class='badge badge-a'>A</span>Y</td><td>Smooth</td><td class='num'>2.55</td><td class='num'>956.6</td><td class='num'>1,873.8</td><td class='num'>2,830.4</td><td class='num'>1,606.7</td><td class='num'>461.0</td><td class='num hl'>763</td><td class='num'>1,946</td><td>低</td></tr>
+<tr><td>22492</td><td><span class='badge badge-a'>A</span>Z</td><td>Intermittent</td><td class='num'>0.65</td><td class='num'>2,329.3</td><td class='num'>5,230.4</td><td class='num'>7,559.7</td><td class='num'>3,229.9</td><td class='num'>1,546.0</td><td class='num hl'>2,784</td><td class='num'>1,810</td><td>低</td></tr>
+<tr><td>79321</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>4.95</td><td class='num'>787.1</td><td class='num'>1,738.4</td><td class='num'>2,525.6</td><td class='num'>1,731.8</td><td class='num'>460.0</td><td class='num hl'>334</td><td class='num'>1,653</td><td>低</td></tr>
+<tr><td>22189</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>3.95</td><td class='num'>739.3</td><td class='num'>1,637.1</td><td class='num'>2,376.3</td><td class='num'>2,016.8</td><td class='num'>0.0</td><td class='num hl'>360</td><td class='num'>1,422</td><td>低</td></tr>
+<tr><td>22385</td><td><span class='badge badge-a'>A</span>Y</td><td>Erratic</td><td class='num'>1.95</td><td class='num'>877.0</td><td class='num'>2,695.0</td><td class='num'>3,572.0</td><td class='num'>1,922.7</td><td class='num'>1,020.0</td><td class='num hl'>630</td><td class='num'>1,228</td><td>低</td></tr>
+<tr><td>84947</td><td><span class='badge badge-a'>A</span>Y</td><td>Erratic</td><td class='num'>1.25</td><td class='num'>804.2</td><td class='num'>2,342.9</td><td class='num'>3,147.1</td><td class='num'>2,372.0</td><td class='num'>0.0</td><td class='num hl'>776</td><td class='num'>970</td><td>低</td></tr>
+<tr><td>21497</td><td><span class='badge badge-a'>A</span>Y</td><td>Erratic</td><td class='num'>0.42</td><td class='num'>741.5</td><td class='num'>2,668.4</td><td class='num'>3,409.9</td><td class='num'>903.7</td><td class='num'>864.0</td><td class='num hl'>1,643</td><td class='num'>690</td><td>低</td></tr>
+<tr><td>22113</td><td><span class='badge badge-a'>A</span>Z</td><td>Lumpy</td><td class='num'>3.75</td><td class='num'>215.0</td><td class='num'>855.6</td><td class='num'>1,070.6</td><td class='num'>695.0</td><td class='num'>195.0</td><td class='num hl'>181</td><td class='num'>679</td><td>低</td></tr>
+<tr><td>84968F</td><td><span class='badge badge-b'>B</span>Z</td><td>Lumpy</td><td class='num'>12.75</td><td class='num'>23.3</td><td class='num'>59.6</td><td class='num'>82.9</td><td class='num'>31.3</td><td class='num'>0.0</td><td class='num hl'>52</td><td class='num'>663</td><td>低</td></tr>
+<tr><td>21791</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>1.25</td><td class='num'>905.2</td><td class='num'>1,889.4</td><td class='num'>2,794.5</td><td class='num'>395.8</td><td class='num'>1,886.0</td><td class='num hl'>513</td><td class='num'>641</td><td>高</td></tr>
+<tr><td>84212</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>0.65</td><td class='num'>778.2</td><td class='num'>2,879.1</td><td class='num'>3,657.3</td><td class='num'>2,674.4</td><td class='num'>0.0</td><td class='num hl'>983</td><td class='num'>639</td><td>低</td></tr>
+<tr><td>22551</td><td><span class='badge badge-a'>A</span>Y</td><td>Erratic</td><td class='num'>1.65</td><td class='num'>866.4</td><td class='num'>2,399.2</td><td class='num'>3,265.6</td><td class='num'>2,425.5</td><td class='num'>471.0</td><td class='num hl'>370</td><td class='num'>610</td><td>低</td></tr>
+<tr><td>84030E</td><td><span class='badge badge-a'>A</span>Z</td><td>Lumpy</td><td class='num'>4.25</td><td class='num'>93.8</td><td class='num'>385.5</td><td class='num'>479.3</td><td class='num'>270.1</td><td class='num'>83.0</td><td class='num hl'>127</td><td class='num'>540</td><td>低</td></tr>
+<tr><td>21098</td><td><span class='badge badge-a'>A</span>Z</td><td>Lumpy</td><td class='num'>1.25</td><td class='num'>380.4</td><td class='num'>1,506.4</td><td class='num'>1,886.7</td><td class='num'>0.0</td><td class='num'>1,473.0</td><td class='num hl'>414</td><td class='num'>518</td><td>高</td></tr>
+<tr><td>84029E</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>3.75</td><td class='num'>229.7</td><td class='num'>317.4</td><td class='num'>547.1</td><td class='num'>67.2</td><td class='num'>343.0</td><td class='num hl'>137</td><td class='num'>514</td><td>高</td></tr>
+<tr><td>21888</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>3.75</td><td class='num'>146.0</td><td class='num'>332.0</td><td class='num'>478.1</td><td class='num'>341.8</td><td class='num'>0.0</td><td class='num hl'>137</td><td class='num'>514</td><td>低</td></tr>
+<tr><td>22112</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>4.95</td><td class='num'>382.5</td><td class='num'>721.2</td><td class='num'>1,103.7</td><td class='num'>511.5</td><td class='num'>492.0</td><td class='num hl'>101</td><td class='num'>500</td><td>低</td></tr>
+<tr><td>84945</td><td><span class='badge badge-a'>A</span>Z</td><td>Erratic</td><td class='num'>0.85</td><td class='num'>793.9</td><td class='num'>1,569.7</td><td class='num'>2,363.6</td><td class='num'>1,791.1</td><td class='num'>0.0</td><td class='num hl'>573</td><td class='num'>487</td><td>低</td></tr>
+<tr><td>85099B</td><td><span class='badge badge-a'>A</span>Y</td><td>Smooth</td><td class='num'>1.95</td><td class='num'>3,418.6</td><td class='num'>8,028.6</td><td class='num'>11,447.3</td><td class='num'>6,610.6</td><td class='num'>4,608.0</td><td class='num hl'>229</td><td class='num'>447</td><td>低</td></tr>
+<tr><td>82494L</td><td><span class='badge badge-a'>A</span>Y</td><td>Smooth</td><td class='num'>2.95</td><td class='num'>667.4</td><td class='num'>1,277.3</td><td class='num'>1,944.7</td><td class='num'>1,246.3</td><td class='num'>553.0</td><td class='num hl'>146</td><td class='num'>431</td><td>低</td></tr>
+<tr><td>84968E</td><td><span class='badge badge-a'>A</span>Z</td><td>Lumpy</td><td class='num'>12.75</td><td class='num'>21.1</td><td class='num'>94.1</td><td class='num'>115.2</td><td class='num'>82.5</td><td class='num'>0.0</td><td class='num hl'>33</td><td class='num'>421</td><td>低</td></tr>
+<tr><td>22625</td><td><span class='badge badge-a'>A</span>Z</td><td>Intermittent</td><td class='num'>8.50</td><td class='num'>133.8</td><td class='num'>331.0</td><td class='num'>464.8</td><td class='num'>258.5</td><td class='num'>158.0</td><td class='num hl'>49</td><td class='num'>416</td><td>低</td></tr>
+<tr><td>21930</td><td><span class='badge badge-a'>A</span>Y</td><td>Erratic</td><td class='num'>1.95</td><td class='num'>536.4</td><td class='num'>1,815.5</td><td class='num'>2,351.8</td><td class='num'>1,726.2</td><td class='num'>430.0</td><td class='num hl'>196</td><td class='num'>382</td><td>低</td></tr>
+<tr><td>21422</td><td><span class='badge badge-b'>B</span>Z</td><td>Lumpy</td><td class='num'>0.85</td><td class='num'>89.2</td><td class='num'>372.2</td><td class='num'>461.5</td><td class='num'>14.1</td><td class='num'>0.0</td><td class='num hl'>448</td><td class='num'>381</td><td>中</td></tr>
+<tr><td>21080</td><td><span class='badge badge-a'>A</span>Y</td><td>Smooth</td><td class='num'>0.85</td><td class='num'>1,172.8</td><td class='num'>2,255.2</td><td class='num'>3,428.0</td><td class='num'>2,745.9</td><td class='num'>236.0</td><td class='num hl'>447</td><td class='num'>380</td><td>低</td></tr>
+<tr><td>84660B</td><td><span class='badge badge-c'>C</span>Z</td><td>Lumpy</td><td class='num'>3.75</td><td class='num'>167.9</td><td class='num'>301.6</td><td class='num'>469.5</td><td class='num'>303.0</td><td class='num'>70.0</td><td class='num hl'>97</td><td class='num'>364</td><td>低</td></tr>
+<tr><td>22457</td><td><span class='badge badge-a'>A</span>Y</td><td>Intermittent</td><td class='num'>2.95</td><td class='num'>707.8</td><td class='num'>2,564.5</td><td class='num'>3,272.4</td><td class='num'>2,884.4</td><td class='num'>265.0</td><td class='num hl'>123</td><td class='num'>363</td><td>低</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="anomalies" class="panel">
+    <div class="box">
+      <h2>事前异常预警清单 TOP30（origin=90，按风险高→中排序）</h2>
+      <p class="note">数据来源：<code>outputs/anomalies.csv</code>（共 340 条，严格仅基于验证期 w78..w90 窗口）。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>SKU</th><th>分层</th><th>异常类型</th><th>风险</th><th>建议动作</th><th>时间窗</th>
+          </tr></thead>
+          <tbody><tr><td>10002</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>16202B</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>20681</td><td>AY</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>20778</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>20975</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21186</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21258</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21275</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21281</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21392</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21393</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21398</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21486</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21488</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21491</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21527</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21538</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21587</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21614</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21769</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21777</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>21911</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22060</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22073</td><td>AY</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22087</td><td>AY</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22127</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22168</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22198</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22218</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr>
+<tr><td>22242</td><td>AZ</td><td>A类近期零销量(疑似停售)</td><td><span class='badge badge-high'>高</span></td><td>核查停售/缺货</td><td class='mono'>pre_origin90</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>离线单文件看板（零 CDN 依赖）· 由 <code>src/docs_gen.py</code> 读取 <code>outputs/</code> 自动生成 · 详见 <code>README.md</code> 与 <code>docs/白皮书.md</code></footer>
+</div>
+<script>
+document.querySelectorAll('.tab-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById(btn.getAttribute('data-tab')).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
