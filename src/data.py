@@ -249,3 +249,24 @@ def select_and_classify(final, prices, train_end=TRAIN_END):
     return {'main': main, 'dormant': dormant, 'watch': watch, 'eligible': eligible,
             'abc': abc, 'xyz': xyz, 'pattern': pattern, 'adi': adi, 'cv2': cv2,
             'cv': cv, 'sales_train': sales, 'active_weeks': active_weeks, 'gap': gap}
+
+
+def origin_universe(P, adj_rows, prices_asof, origin):
+    """Compute model input rows and groups BEFORE any later-universe filter."""
+    hist = asof_history(P, adj_rows, origin)
+    cls = select_and_classify(hist, prices_asof, train_end=origin + 1)
+    rows = np.flatnonzero(cls['main'])
+    return rows, hist[rows], cls['pattern'][rows]
+
+
+def cancellation_events(adj_rows, rows):
+    """Map cancel week to (local SKU rows, purchase weeks, paired quantities)."""
+    local = {i: j for j, i in enumerate(rows)}
+    events = {}
+    for i, purchase, cancel, qty in adj_rows:
+        if i in local:
+            if purchase > cancel or qty < 0:
+                raise ValueError('Invalid paired cancellation')
+            events.setdefault(cancel, []).append((local[i], purchase, qty))
+    return {w: (np.array(i, int), np.array(p, int), np.array(q, float))
+            for w, group in events.items() for i, p, q in [zip(*group)]}

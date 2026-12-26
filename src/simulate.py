@@ -32,7 +32,9 @@ def lead_time_pmf(lt_mean, cv):
 
 def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
              seed=SEED, init_oh=None, init_pipeline=None, metric_start=0,
-             order_last_week=False, init_cum_forecast=None, returns=None):
+             order_last_week=False, init_cum_forecast=None, returns=None,
+             return_events=None, week_start=0, prior_fill_rates=None,
+             init_safety_stock=None):
     """actual (n,T) demand weeks; cum_forecast (n,T) protection-period
     cumulative forecast made at end of week t-1 for order at end of t-1...
     Convention: at end of week t (after demand), S_t = cum_forecast[:,t] + SS,
@@ -48,9 +50,21 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
     if init_pipeline:
         pipeline = {k: v.copy() for k, v in init_pipeline.items()}
     ss0 = safety_stock[:, 0] if np.ndim(safety_stock) == 2 else safety_stock
+    if init_safety_stock is not None:
+        ss0 = init_safety_stock
     if init_oh is None:
         base = init_cum_forecast if init_cum_forecast is not None else np.zeros(n)
         oh = np.maximum(base + ss0, 0)
+    if returns is not None and return_events is not None:
+        raise ValueError('Use paired cancellation events or aggregate returns, not both')
+    # Goods sold before the first simulated week are historical fulfilled sales.
+    # Keep a per-SKU fulfillment fraction for every simulated purchase week.
+    previous = np.empty((n, 0)) if prior_fill_rates is None else prior_fill_rates
+    rates = np.zeros((n, previous.shape[1] + T))
+    rates[:, :previous.shape[1]] = previous
+    first_week = week_start - previous.shape[1]
+    refundable = np.zeros(n)
+    restocked = np.zeros((n, T))
     if returns is None:
         returns = np.zeros_like(actual, dtype=float)
     assert returns.shape == actual.shape
@@ -82,7 +96,28 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
         # week's demand (within-week timing unknown; conservative), so
         # they reduce the order placed at this review but cannot fill
         # demand earlier in the same week.
-        ret = returns[:, t]
+        # Allocate partial fulfillment pro rata within the original SKU-week.
+        # A later unrelated sale must never fund a known, unfilled purchase.
+        col = previous.shape[1] + t
+        np.divide(fill, d, out=rates[:, col], where=d > 0)
+        if return_events is not None:
+            ret = restocked[:, t]
+            event = return_events.get(week_start + t)
+            if event is not None:
+                rows, bought, qty = event
+                offsets = bought - first_week
+                if np.any(offsets > col):
+                    raise ValueError('Return precedes purchase')
+                fractions = np.ones(len(rows))
+                active = offsets >= 0
+                fractions[active] = rates[rows[active], offsets[active]]
+                np.add.at(ret, rows, qty * fractions)
+        else:
+            # Compatibility mode for datasets without a purchase-week link.
+            refundable += fill
+            ret = np.minimum(returns[:, t], refundable)
+            refundable -= ret
+            restocked[:, t] = ret
         if ret.any():
             oh = oh + ret; total_returns += ret.sum()
             if t >= metric_start:
@@ -93,7 +128,7 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
             ip = oh + oo
             ss_t = safety_stock[:, t] if np.ndim(safety_stock) == 2 else safety_stock
             S = np.maximum(cum_forecast[:, t] + ss_t, 0)
-            q = np.maximum(np.ceil(S - ip), 0)
+            q = np.maximum(np.ceil(np.round(S - ip, 8)), 0)
             order_log.append({'t': t, 'on_hand_before_order': oh.copy(),
                               'on_order_before_order': oo.copy(),
                               'inv_position_before_order': ip.copy(),
@@ -121,6 +156,7 @@ def simulate(actual, cum_forecast, safety_stock, prices, lt_mean=4, lt_cv=0.0,
         'end_oh': oh, 'end_pipeline': pipeline,
         'total_arrivals': float(total_arrivals), 'total_filled': float(total_filled_all),
         'total_returns': float(total_returns), 'returns_units': float(returns_metric),
+        'fill_rates': rates, 'restocked': restocked,
         'order_log': order_log,
         'last_order': order_log[-1] if order_log else None,
         'lt_pmf': {str(k): v for k, v in pmf.items()},

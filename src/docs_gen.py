@@ -77,10 +77,10 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 
 数据：UCI Online Retail II（英国零售商 2009–2011 真实交易，CC BY 4.0）。**销量是可观测需求代理**（无法识别缺货损失）；库存金额为**售价口径代理**；交期 LT=4 周/RP=1 周为假设参数，结论以敏感性区间呈现。
 
-## 关键结果（真实运行，测试期 2011-09-05 至 2011-12-04 的 13 周窗口（同窗口复核））
+## 关键结果（2011-09-05 至 2011-12-04，原 13 周窗口复算）
 
 - 数据审计：跨表重复实测 **{a['cross_sheet_dup_removed']:,}** 条已按重复次数匹配去重；取消单正负配对 **{a['paired_cancellations']:,}** 对（幽灵大单剔除）；主实验 SKU **{m['n_main_skus']:,}** 个（休眠 {a['sku_dormant']} 个单独标记不进分母）。
-- 预测（测试期 9 个完整 H=5 起点）：统一 LightGBM WAPE **{T['unified']['wape']:.3f}**，分级预测 WAPE **{T['tiered']['wape']:.3f}**，季节朴素 {T['seasonal_naive']['wape']:.3f}（FVA 基准）。分级选型（选模 CV）：{m['chosen_method_by_pattern']}。
+- 预测（测试期 9 个完整 H=5 起点）：统一 LightGBM WAPE **{T['unified']['wape']:.5f}**，分级预测 WAPE **{T['tiered']['wape']:.5f}**，季节朴素 {T['seasonal_naive']['wape']:.5f}（FVA 基准）。分级选型（选模 CV）：{m['chosen_method_by_pattern']}。
 - 四组对照（预算在验证期单自由度 Δα 对齐后冻结）：
 
 | 策略 | Fill(件) | Fill(额) | CSL(有需求周) | 平均库存金额 | 预算vsA | 缺货件数 |
@@ -90,15 +90,18 @@ retail-demand-planning — 需求计划方法论项目（作品集第三件，�
 - D−A Fill 差 bootstrap 95% CI：[{m['bootstrap']['ci95'][0]:+.3f}, {m['bootstrap']['ci95'][1]:+.3f}]（SKU 分层配对重抽样）。
 - 补货表（D 策略、第 {m['replenishment_summary']['decision_week']} 周末下单前快照）：{m['replenishment_summary']['skus']:,} 个 SKU 中 {m['replenishment_summary']['skus_with_suggested_order']:,} 个有净建议订货量，合计 {m['replenishment_summary']['total_suggested_units']:,.0f} 件 / {m['replenishment_summary']['total_suggested_amount']:,.0f}（售价口径），含 SKU/预测/安全库存/下单前在手/在途/库存位置/建议量/金额/风险等级。
 
-## 结论解读（如实，数字动态读取 metrics.json）
+## 结论与取舍
 
-- Q1 分级预测 WAPE {T['tiered']['wape']:.3f} vs 统一 {T['unified']['wape']:.3f}，选型 {m['chosen_method_by_pattern']}；统一 Bias {T['unified']['bias']*100:+.1f}%。
+- Q1 分级预测 WAPE {T['tiered']['wape']:.5f} vs 统一 {T['unified']['wape']:.5f}，选型 {m['chosen_method_by_pattern']}；统一 Bias {T['unified']['bias']*100:+.1f}%。
 - Q2 D Fill {S['D_tiered_tieredABCXYZ']['test']['fill_rate_units']:.3f} vs A {S['A_unified_uniform']['test']['fill_rate_units']:.3f}，预算差 {S['D_tiered_tieredABCXYZ'].get('test_budget_vs_A_pct',0):+.1f}%；A类 Fill {m['class_fills']['D_tiered_tieredABCXYZ']['A']['fill_units']:.3f}，C类 {m['class_fills']['D_tiered_tieredABCXYZ']['C']['fill_units']:.3f}（件数口径）。
 - Q3 α=0.90→0.95→0.975 安全库存 {m['tradeoff_alpha']['0.9']['ss_amount']/1e3:.0f}k→{m['tradeoff_alpha']['0.95']['ss_amount']/1e3:.0f}k→{m['tradeoff_alpha']['0.975']['ss_amount']/1e3:.0f}k，Fill {m['tradeoff_alpha']['0.9']['test']['fill_rate_units']:.3f}→{m['tradeoff_alpha']['0.95']['test']['fill_rate_units']:.3f}→{m['tradeoff_alpha']['0.975']['test']['fill_rate_units']:.3f}；99%探索档 {m['tradeoff_alpha']['0.99']['ss_amount']/1e3:.0f}k / Fill {m['tradeoff_alpha']['0.99']['test']['fill_rate_units']:.3f}。
 
-## 方法纪律（V4）
+## 决策时能看到什么
 
-选模 CV（原点52-60，目标w53..w65，第2年冬春季）→ 误差校准 CV（不重叠 origins）→ 验证期预算匹配 → 测试期只评一次，四阶段分离；统一/分级预测共用候选池。**防前视**：每个选模/校准原点独立用 as-of 历史（该原点前已知的取消、该原点前交易中位价）确定 SKU 资格与 ADI/CV² 形态，不使用训练期末（w77）的筛选/分类结果回看早期原点；主实验 SKU 集合与 ABC/XYZ 在训练期末冻结、只用于验证/测试。预测评分标签为预测期结束时已知的净需求，期后取消不回写标签。**取消回放**：库存仿真按发生时间回放——毛需求在购买周出库、配对取消在取消周退回入库（验证期退回 {m['cancellation_replay']['validation_returns']:,.0f} 件、测试期 {m['cancellation_replay']['test_returns']:,.0f} 件），不用把取消回扣到购买周的全期修正序列；安全库存校准残差用保护期内毛需求减同期退回的净流出。补货表保存下单前库存位置与本次真实建议量（下单后位置重算恒为零，不作数）。下单周/到货周/保护期 H=L+RP 明确定义防一周偏差；随机交期离散分布、H_max=8；13 周测试只作单窗口结论并附稳定性/敏感性分析。SQL 帕累托查询覆盖训练期 w0..w77 并乘参考价格，复现 ABC 匹配率 {m['sql_validation']['pareto_abc_match_rate']:.0%}（流水线内自动校验全部查询可运行、净补货预警非空）。
+- **先选品，再拟合和评分。** 选模期 w52 的商品池有 {m['selection_origin_counts']['52']['eligible_main_skus']:,} 个 SKU，w60 有 {m['selection_origin_counts']['60']['eligible_main_skus']:,} 个。每个选模和校准起点均从当时的交易重新筛选，保留当时活跃、后来休眠的商品。w77 冻结的主实验池只用于验证和测试。预测标签只扣除截至预测期末已知的取消。
+- **按履约比例回库。** 同一 SKU 在原购买周只满足一半需求时，仿真只回补对应配对取消量的一半。验证期之前的历史成交按全部履约处理，测试期承接验证期各周的履约比例。策略 D 验证期配对 {m['cancellation_replay']['validation_paired']:,.0f} 件，估计回库 {m['cancellation_replay']['validation_returns']:,.2f} 件。测试期配对 {m['cancellation_replay']['test_paired']:,.0f} 件，估计回库 {m['cancellation_replay']['test_returns']:,.2f} 件。小数代表期望量，缺少逐笔模拟履约记录，不能确定哪一笔退回。
+- **按决策时点核对。** w78 期初量使用 w77 的预测和安全库存。w90 周末补货表包含在途量，展示下单前状态。SQL 先计算完整历史的滞后三周均值，再筛选展示期，w85 对应 w82–84。`weekly_flow` 中 `paired_qty` 为历史配对量，`returns_qty` 为策略 D 模拟回库量。
+- 选模、残差校准、预算匹配、测试分阶段进行。此次为修正代码后在原测试窗口复算，尚无新增时间窗口验证。
 
 ## 不宣称
 
@@ -209,9 +212,9 @@ pytest tests/ -q
 本项目围绕快消/长尾零售计划岗最常见的三个核心命题展开实证检验，所有策略共享同一数据清洗口径、候选模型池与仿真事件序：
 
 1. **Q1：按需求形态分级选模能否优于统一全局树模型？**
-   在测试期（9 个完整 H=5 滚动起点）上，统一 `{m['ml_backend']}` 的 WAPE 为 **{T['unified']['wape']:.3f}**（Bias **{T['unified']['bias']*100:+.1f}%**），分级预测 WAPE 为 **{T['tiered']['wape']:.3f}**（Bias **{T['tiered']['bias']*100:+.1f}%**），两者均显著优于季节朴素基准 **{T['seasonal_naive']['wape']:.3f}** 与 4 周移动平均 **{T['ma4']['wape']:.3f}**。分级选型结果（由选模 CV 决定）为 `{chosen}`；但在本数据集 104 周单周期窗口内，分级选模**未带来显著的全局准确率提升**（差值仅 {T['tiered']['wape']-T['unified']['wape']:+.3f}）。
+   在测试期（9 个完整 H=5 滚动起点）上，统一 `{m['ml_backend']}` 的 WAPE 为 **{T['unified']['wape']:.5f}**（Bias **{T['unified']['bias']*100:+.1f}%**），分级预测 WAPE 为 **{T['tiered']['wape']:.5f}**（Bias **{T['tiered']['bias']*100:+.1f}%**），两者在当前窗口的 WAPE 均低于季节朴素基准 **{T['seasonal_naive']['wape']:.5f}** 与 4 周移动平均 **{T['ma4']['wape']:.5f}**。分级选型结果（由选模 CV 决定）为 `{chosen}`；但在本数据集 104 周单周期窗口内，两者的全局 WAPE 接近（差值仅 {T['tiered']['wape']-T['unified']['wape']:+.5f}）。
 2. **Q2：相近预算下 ABC/XYZ 差异化服务水平能否提高总满足率？**
-   在验证期通过单自由度 Δα 对齐预算后冻结参数进入测试期：`D_tiered_tieredABCXYZ` 相对 `A_unified_uniform` 的平均库存金额差为 **{d_vs_a_budget:+.1f}%**（预算在验证期对齐后冻结，测试期偏离如实报告，不再声称位于 ±3% 判定带内），总件数满足率分别为 **{d_fill:.3f}** vs **{a_fill:.3f}**（D−A = **{diff_pp:+.1f}pp**，SKU 分层配对 Bootstrap 95% CI 为 **[{boot['ci95'][0]:+.3f}, {boot['ci95'][1]:+.03f}]**）。差异化策略**没有提高总量**，其真正价值在于重尾约束下保住核心商品供给结构（见第 6 节）。
+   在验证期通过单自由度 Δα 对齐预算后冻结参数进入测试期：`D_tiered_tieredABCXYZ` 相对 `A_unified_uniform` 的平均库存金额差为 **{d_vs_a_budget:+.1f}%**（测试期未重新匹配预算），总件数满足率分别为 **{d_fill:.3f}** vs **{a_fill:.3f}**（D−A = **{diff_pp:+.1f}pp**，SKU 分层配对 Bootstrap 95% CI 为 **[{boot['ci95'][0]:+.3f}, {boot['ci95'][1]:+.03f}]**）。差异化策略**没有提高总量**，应逐类检查服务变化（见第 6 节）。
 3. **Q3：提高服务水平的边际库存代价有多大？**
    名义 α 从 `0.90` 提至 `0.95` 再到 `0.975` 时，安全库存金额（售价口径代理）由 **{to['0.9']['ss_amount']/1e3:,.0f}k** 升至 **{to['0.95']['ss_amount']/1e3:,.0f}k** 与 **{to['0.975']['ss_amount']/1e3:,.0f}k**，对应件数 Fill 由 **{to['0.9']['test']['fill_rate_units']:.3f}** → **{to['0.95']['test']['fill_rate_units']:.3f}** → **{to['0.975']['test']['fill_rate_units']:.3f}**；`0.99` 档安全库存骤增至 **{to['0.99']['ss_amount']/1e3:,.0f}k**（Fill **{to['0.99']['test']['fill_rate_units']:.3f}**），仅作边际代价曲线探索展示，不作实证承诺。
 
@@ -226,14 +229,14 @@ pytest tests/ -q
 
 ## 3. 四阶段防泄露时间轴与样本切分
 
-全量数据聚合为 **104 个完整自然周**（训练 `w0..w77` 共 78 周、验证 `w78..w90` 共 13 周、测试 `w91..w103` 共 13 周，测试期对应 2011-09-05 至 2011-12-04 的 Q4 窗口）。主实验 SKU 集合与 ABC/XYZ 在训练期末冻结（`select_and_classify(asof_history(P, adj, 77))`），仅用于验证/测试；Stage 1/2 的每个原点则通过 `classify_asof()` 独立用该原点前的 as-of 历史与交易中位价确定 SKU 资格与 ADI/CV² 形态，不用 w0..w77 全训练期分类回看早期原点（各原点合格 SKU 数见 metrics.json）。预测评分标签为预测期结束时已知的净需求，期后取消不回写标签。流程严格拆分为互不重叠的四阶段：
+全量数据聚合为 **104 个完整自然周**（训练 `w0..w77` 共 78 周、验证 `w78..w90` 共 13 周、测试 `w91..w103` 共 13 周，测试期对应 2011-09-05 至 2011-12-04 的 Q4 窗口）。主实验 SKU 集合与 ABC/XYZ 在训练期末冻结（w77），仅用于验证/测试；Stage 1/2 的每个原点则通过 `origin_universe()` 独立用该原点前的 as-of 历史与交易中位价确定 SKU 资格与 ADI/CV² 形态，不用 w0..w77 全训练期分类回看早期原点（各原点合格 SKU 数见 metrics.json）。预测评分标签为预测期结束时已知的净需求，期后取消不回写标签。流程严格拆分为互不重叠的四阶段：
 
 | 阶段 | 决策原点 / 窗口 | 预测目标期 | 职责与隔离纪律 |
 | --- | --- | --- | --- |
 | Stage 1：选模 CV | `o = 52, 54, 56, 58, 60`（第 2 年冬春季） | `w53..w65` | 保证所有原点 `T >= 53`，`seasonal_naive` 滞后 52 周真实可用（`T < 52` 直接抛 `ValueError`）；逐原点 as-of 确定资格/形态后选出各形态最优方法并冻结。 |
 | Stage 2：残差校准 CV | `o = 66, 68, 70, 72` | `w67..w77` | 与 Stage 1 目标期严格零重叠且全在训练期内；逐原点 as-of 确定资格/形态，残差实际量为保护期净流出（毛需求−同期取消退回），生成 H=2/3/5 累计标准化残差池。 |
 | Stage 3：预算对齐 | 验证期 `w78..w90`（前 4 周预热） | `w82..w90` | 仅调节单自由度偏移 Δα，将各对比策略验证期平均库存金额对齐策略 A 基准（`{m['ref_budget_val_amount']:,.0f}`）并冻结。 |
-| Stage 4：最终测试 | 测试期 `w91..w103`（承接验证期末库存与在途） | `w91..w103` | 参数冻结后仅评估一次，并执行 SKU 分层配对 Bootstrap 置信区间检验。 |
+| Stage 4：最终测试 | 测试期 `w91..w103`（承接验证期末库存与在途） | `w91..w103` | 参数冻结后在原测试窗口复算，并执行 SKU 分层配对 Bootstrap 置信区间检验。 |
 
 *说明*：受限于 UCI Retail II 仅包含 104 周历史（2 个圣诞旺季），Stage 1 为保障 `seasonal_naive` 与 `lag(52)` 特征真实有效而锚定在第 2 年冬春季而非 2010Q4，这是样本长度约束下的透明方法折中。
 
@@ -241,24 +244,24 @@ pytest tests/ -q
 
 统一预测与分级预测共用同一 **8 模型候选池**（`naive`、`seasonal_naive`、`ma4`、`ses`、`holt`、`croston`、`sba`、`lgbm_global`），防止因候选集不对称造成不公平对比。在特征工程中仅使用 `cols < t_idx` 历史构建多阶滞后（1/2/3/4/8/13/26/52 周）、滚动均值/标准差、近 13 周有销占比 `nz13` 与周年正余弦周期项。
 
-- **偏差治理（去 `log1p + MSE`）**：长尾零售周销量存在大量零值与右偏大单，早期采用 MSE 拟合 `np.log1p(y)` 再直接 `np.expm1()` 会因 Jensen 不等式产生严重系统性低估。改用 **`{m['ml_backend']}(objective='tweedie', tweedie_variance_power=1.4)`** 直接拟合原始非负销量后，验证期 Bias 收敛至 **{V['unified']['bias']*100:+.1f}%**（WAPE **{V['unified']['wape']:.3f}**），测试期受 Q4 旺季需求爬坡影响 Bias 为 **{T['unified']['bias']*100:+.1f}%**（WAPE **{T['unified']['wape']:.3f}**，较季节朴素基准 FVA 提升 **{T['unified']['fva_vs_seasonal_naive']:+.3f}**）。
+- **偏差治理（去 `log1p + MSE`）**：长尾零售周销量存在大量零值与右偏大单，早期采用 MSE 拟合 `np.log1p(y)` 再直接 `np.expm1()` 会因 Jensen 不等式产生严重系统性低估。改用 **`{m['ml_backend']}(objective='tweedie', tweedie_variance_power=1.4)`** 直接拟合原始非负销量后，验证期 Bias 收敛至 **{V['unified']['bias']*100:+.1f}%**（WAPE **{V['unified']['wape']:.5f}**），测试期受 Q4 旺季需求爬坡影响 Bias 为 **{T['unified']['bias']*100:+.1f}%**（WAPE **{T['unified']['wape']:.5f}**，较季节朴素基准 FVA 提升 **{T['unified']['fva_vs_seasonal_naive']:+.3f}**）。
 - **分形态测试期表现**：
 
 | 需求形态 | SKU 数 | 占比 | 选模 CV 胜出模型 | 统一 WAPE | 分级 WAPE | 季节朴素 WAPE | 统一 vs 季节朴素改善 |
 | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
 {pat_rows}
 
-可以看到 `Erratic` 与 `Lumpy` 共占 **{((pat_cnt.get('Erratic',0)+pat_cnt.get('Lumpy',0))/m['n_main_skus'])*100:.1f}%**，选模 CV 选中了 `{chosen.get('Erratic')}` / `{chosen.get('Lumpy')}`，与统一模型同源故 WAPE 相同；`Smooth` 选中 `{chosen.get('Smooth')}` 同样与统一模型一致。唯一的真实分化在 `Intermittent`（选中 `{chosen.get('Intermittent')}`）：测试期分级 WAPE 相对统一模型差 **{tbp['Intermittent']['tiered']-tbp['Intermittent']['unified']:+.3f}**——早期选模原点上胜出的方法在 Q4 测试窗口明显失效，这是分级选型未带来全局提升的直接原因，如实保留不做事后换模。
+可以看到 `Erratic` 与 `Lumpy` 共占 **{((pat_cnt.get('Erratic',0)+pat_cnt.get('Lumpy',0))/m['n_main_skus'])*100:.1f}%**，选模 CV 选中了 `{chosen.get('Erratic')}` / `{chosen.get('Lumpy')}`，与统一模型同源故 WAPE 相同；`Smooth` 选中 `{chosen.get('Smooth')}` 同样与统一模型一致。唯一的真实分化在 `Intermittent`（选中 `{chosen.get('Intermittent')}`）：测试期分级 WAPE 相对统一模型差 **{tbp['Intermittent']['tiered']-tbp['Intermittent']['unified']:+.3f}**。其他三类选型相同，整体差距只来自间歇类。本次复算没有新的留出窗口，无法据此判定分级预测稳定胜出。
 
 ## 5. 动态安全库存与 (R,S) 仿真时序
 
-项目采用样本外经验分位数安全库存，避免正态分布假设在间歇/块状需求上失真。设保护期累计误差 $E_H = (\\text{{Gross}}_{{o+1:o+H}} - \\text{{Returns}}_{{o+1:o+H}}) - \\text{{Forecast}}_{{o+1:o+H}}$（净流出口径，与仿真回放一致），在校准期与决策期统一使用严格基于当前原点之前数据的动态尺度归一化：
+项目采用样本外经验分位数安全库存，避免正态分布假设在间歇/块状需求上失真。设保护期累计误差 $E_H = (\\text{{Gross}}_{{o+1:o+H}} - \\text{{Returns}}_{{o+1:o+H}}) - \\text{{Forecast}}_{{o+1:o+H}}$（校准使用历史成交的净流出，仿真再根据实际履约比例折算退回量），在校准期与决策期统一使用严格基于当前原点之前数据的动态尺度归一化：
 
 $$\\text{{origin\\_scale}}_{{i,o}} = \\max\\!\\left(0.5 \\cdot \\bar{{d}}_{{i,o-12:o}} + 0.5 \\cdot \\frac{{\\hat{{D}}_{{i,o,H}}}}{{H}},\\; 0.25\\right), \\quad SS_{{i,o}} = \\max\\!\\left(\\text{{origin\\_scale}}_{{i,o}} \\cdot Q_{{\\alpha_i}}\\!\\left(\\frac{{E_H}}{{\\text{{origin\\_scale}}}}\\right),\\; 0\\right)$$
 
-- **动态尺度的业务价值**：相比冻结第 78 周静态均值，随每个仿真周更新 `origin_scale` 既能阻止衰退/停售 SKU（如高历史均值但近期归零商品）被旧均值放大出畸高安全库存，又能在 Q4 峰值爬坡期随近期销量与预测同步抬高缓冲水位——这使得策略 A 在测试期达到 CSL **{a_csl:.3f}**、Fill **{a_fill:.3f}**，更贴近名义 95% 目标区间。
-- **(R,S) 周期盘点仿真事件序**：每周严格按 **“到货入库 → 扣减毛需求（Lost Sales 流失，不缺货积压） → 统计指标 → 配对取消在取消周退回入库 → 盘点并按 $q = \\max(\\lceil S_t - (OH_t + OO_t) \\rceil, 0)$ 下单”** 执行。取消按发生时间回放（验证期退回 {m['cancellation_replay']['validation_returns']:,.0f} 件、测试期 {m['cancellation_replay']['test_returns']:,.0f} 件），不用把取消回扣到购买周的全期修正序列，避免未来取消改变过去库存。周末下单、在 `t + 1 + L` 周初到货，保护期 `H = L + RP = 5` 周（最大预测步长 `H_max = 8` 覆盖随机交期支撑 `1..7`）。
-- **零漏单与零偷看保障**：验证期预热段启用 `order_last_week=True` 确保第 90 周正常下单并在测试期第 5 周（week 95）到货；期初库存仅使用 `origin=77` 的 `init_cum_forecast`，不偷看第 78 周实际需求。所有对比策略使用相同随机流（CRN），并由 `tests/test_all.py` 中 31 项自动化单测验证流量守恒（含退回）、取消回放时序、逐原点分类防前视与下单前快照性质。补货表为 D 策略第 {m['replenishment_summary']['decision_week']} 周末的下单前快照：{m['replenishment_summary']['skus_with_suggested_order']:,} / {m['replenishment_summary']['skus']:,} 个 SKU 建议订货合计 {m['replenishment_summary']['total_suggested_units']:,.0f} 件 / {m['replenishment_summary']['total_suggested_amount']:,.0f}（售价口径）；用下单后库存位置重算建议量恒为零，旧表全零即此因，已修复。SQL 帕累托查询覆盖训练期 w0..w77 并乘参考价格，复现 ABC 匹配率 {m['sql_validation']['pareto_abc_match_rate']:.0%}，净补货预警返回 {m['sql_validation']['net_replenishment_alert_rows']:,} 行，流水线内自动校验。
+- **动态尺度的业务价值**：相比冻结第 78 周静态均值，随每个仿真周更新 `origin_scale` 既能阻止衰退/停售 SKU（如高历史均值但近期归零商品）被旧均值放大出畸高安全库存，又能在 Q4 峰值爬坡期随近期销量与预测同步抬高缓冲水位——这使得策略 A 在测试期达到 CSL **{a_csl:.3f}**、Fill **{a_fill:.3f}**。CSL 和 Fill 的分母不同，不能互相替代。
+- **(R,S) 周期盘点仿真事件序**：每周严格按 **“到货入库 → 扣减毛需求（Lost Sales 流失，不缺货积压） → 统计指标 → 配对取消在取消周退回入库 → 盘点并按 $q = \\max(\\lceil S_t - (OH_t + OO_t) \\rceil, 0)$ 下单”** 执行。按同一 SKU 原购买周实际满足比例对配对量折算，验证前成交按已履约计，跨窗口保留履约比例。策略 D 按发生时间回放（验证期退回约 {m['cancellation_replay']['validation_returns']:,.0f} 件、测试期 {m['cancellation_replay']['test_returns']:,.0f} 件），不用把取消回扣到购买周的全期修正序列，避免未来取消改变过去库存。周末下单、在 `t + 1 + L` 周初到货，保护期 `H = L + RP = 5` 周（最大预测步长 `H_max = 8` 覆盖随机交期支撑 `1..7`）。
+- **期初状态与跨期衔接**：验证期预热段启用 `order_last_week=True` 确保第 90 周正常下单并在测试期第 5 周（week 95）到货；期初库存取 `origin=77` 的保护期预测与安全库存之和，不偷看第 78 周实际需求。所有对比策略使用相同随机流（CRN），并由 `tests/` 下的自动化测试验证流量守恒（含退回）、取消回放时序、逐原点分类防前视与下单前快照性质。补货表为 D 策略第 {m['replenishment_summary']['decision_week']} 周末的下单前快照：{m['replenishment_summary']['skus_with_suggested_order']:,} / {m['replenishment_summary']['skus']:,} 个 SKU 建议订货合计 {m['replenishment_summary']['total_suggested_units']:,.0f} 件 / {m['replenishment_summary']['total_suggested_amount']:,.0f}（售价口径）；用下单后库存位置重算建议量恒为零，旧表全零即此因，已修复。SQL 帕累托查询覆盖训练期 w0..w77 并乘参考价格，复现 ABC 匹配率 {m['sql_validation']['pareto_abc_match_rate']:.0%}，净补货预警返回 {m['sql_validation']['net_replenishment_alert_rows']:,} 行，流水线内自动校验。
 
 ## 6. 四组对照与 A/B/C 分层结构拆解
 
@@ -274,8 +277,8 @@ $$\\text{{origin\\_scale}}_{{i,o}} = \\max\\!\\left(0.5 \\cdot \\bar{{d}}_{{i,o-
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 {cf_rows}
 
-- **为什么等预算下差异化策略总件数 Fill 反而略低（D−A = {diff_pp:+.1f}pp）？**
-  本数据集高度重尾：Z 类 SKU 占主实验总数的 **{z_sku_share*100:.1f}%**（{z_skus:,}/{m['n_main_skus']:,}），A 类贡献约 **{a_sales_share*100:.1f}%** 销售额而 C 类仅占 **{c_sales_share*100:.1f}%**。把 A 类目标 α 再往上推（如 `+0.03`）会直接撞上经验分位分布右尾的陡升区，单位满足率提升消耗成倍库存；而下调 C 类服务水平虽然拉低了大量长尾件数满足率（`A` 的 **{cf['A_unified_uniform']['C']['fill_units']:.3f}** → `D` 的 **{cf['D_tiered_tieredABCXYZ']['C']['fill_units']:.3f}**），却释放不出足够的预算弥补 A 类溢价。因此，**差异化规则的价值在于把核心 A 类供给稳守在 {cf['D_tiered_tieredABCXYZ']['A']['fill_units']:.3f}（件）/ {cf['D_tiered_tieredABCXYZ']['A']['fill_amount']:.3f}（额），而非提升全盘总件数满足率**。
+- **为什么需要同时比较库存与总体满足率（D−A = {diff_pp:+.1f}pp）？**
+  本数据集高度重尾：Z 类 SKU 占主实验总数的 **{z_sku_share*100:.1f}%**（{z_skus:,}/{m['n_main_skus']:,}），A 类贡献约 **{a_sales_share*100:.1f}%** 销售额而 C 类仅占 **{c_sales_share*100:.1f}%**。从策略 A 切换至 D，A 类件数满足率从 **{cf['A_unified_uniform']['A']['fill_units']:.3f}** 变为 **{cf['D_tiered_tieredABCXYZ']['A']['fill_units']:.3f}**，C 类从 **{cf['A_unified_uniform']['C']['fill_units']:.3f}** 变为 **{cf['D_tiered_tieredABCXYZ']['C']['fill_units']:.3f}**。若目标是提高全盘件数满足率，本窗口优先选 A。采用 D 前应先设定 C 类服务下限，并评估 A 类缺货的实际损失。
 
 ## 7. 交期与服务水平敏感性分析
 
@@ -518,8 +521,8 @@ $$\\text{{origin\\_scale}}_{{i,o}} = \\max\\!\\left(0.5 \\cdot \\bar{{d}}_{{i,o-
     </div>
     <div class="kpi">
       <div class="label">统一预测 WAPE / Bias</div>
-      <div class="val">{T['unified']['wape']:.3f} / {T['unified']['bias']*100:+.1f}%</div>
-      <div class="sub">分级 WAPE {T['tiered']['wape']:.3f} · 季节朴素 {T['seasonal_naive']['wape']:.3f}</div>
+      <div class="val">{T['unified']['wape']:.5f} / {T['unified']['bias']*100:+.1f}%</div>
+      <div class="sub">分级 WAPE {T['tiered']['wape']:.5f} · 季节朴素 {T['seasonal_naive']['wape']:.5f}</div>
     </div>
     <div class="kpi">
       <div class="label">策略 A Fill / CSL</div>
@@ -529,7 +532,7 @@ $$\\text{{origin\\_scale}}_{{i,o}} = \\max\\!\\left(0.5 \\cdot \\bar{{d}}_{{i,o-
     <div class="kpi">
       <div class="label">D vs A 预算差 / Fill 差</div>
       <div class="val">{d_vs_a_budget:+.1f}% / {diff_pp:+.1f}pp</div>
-      <div class="sub">Bootstrap 95% CI [{boot['ci95'][0]:+.3f}, {boot['ci95'][1]:+.3f}]</div>
+      <div class="sub">Bootstrap 95% CI [{100*boot['ci95'][0]:+.2f}, {100*boot['ci95'][1]:+.2f}] pp</div>
     </div>
   </section>
 

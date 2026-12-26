@@ -37,6 +37,8 @@ def main():
     # final_series (cancellations deducted from purchase week) is NOT used
     # for simulation or labels any more.
     G = P[idx]; R = R_all[idx]; prices = prices_all[idx]
+    events = D.cancellation_events(adj, idx)
+    patterns = ('Smooth', 'Erratic', 'Intermittent', 'Lumpy')
     train_hist = D.asof_history(P, adj, TRAIN_END - 1)[idx]
     abc = cls['abc'][idx]; xyz = cls['xyz'][idx]; pattern = cls['pattern'][idx]
     def origin_scale(hist, fc_H, H=5):
@@ -50,51 +52,50 @@ def main():
         if origin not in _hist_cache:
             _hist_cache[origin] = D.asof_history(P, adj, origin)[idx]
         return _hist_cache[origin]
-    _cls_cache = {}
-    def cls_at(origin):
-        """Eligibility mask + pattern for main SKUs as known at `origin`."""
-        if origin not in _cls_cache:
-            c = D.classify_asof(P, adj, D.reference_prices_asof(pos, skus, origin), origin)
-            _cls_cache[origin] = (c['main'][idx], c['pattern'][idx])
-        return _cls_cache[origin]
-    import pickle
-    _fc_cache_path = os.path.join(CACHE, 'forecast_cache.pkl')
-    _fc_cache = pickle.load(open(_fc_cache_path,'rb')) if os.path.exists(_fc_cache_path) else {}
+    def early_sample(o):
+        prices_o = D.reference_prices_asof(pos, skus, o)
+        return D.origin_universe(P, adj, prices_o, o)
+
+    # In-memory only. Old disk caches were keyed by date, not population.
+    _fc_cache = {}
     def get_fc(origin, methods):
-        key = (origin, tuple(methods))
-        if key not in _fc_cache:
-            _fc_cache[key] = forecast_all(hist_at(origin), list(methods))
-            pickle.dump(_fc_cache, open(_fc_cache_path,'wb'))
-        return _fc_cache[key]
+        if origin not in _fc_cache:
+            _fc_cache[origin] = {}
+        by_method = _fc_cache[origin]
+        missing = [m for m in methods if m not in by_method]
+        if missing:
+            by_method.update(forecast_all(hist_at(origin), missing))
+        return by_method
 
     # ---- Stage 1: model selection CV (origins covering 2010Q4 targets) ----
     sel_origins = [52,54,56,58,60]
     sel_tot = {m: [0.0, 0.0] for m in METHODS}  # abs err, actual (origin-eligible SKUs only)
-    pat_err = {p: {m: [0.0, 0.0] for m in METHODS} for p in np.unique(pattern)}
+    pat_err = {p: {m: [0.0, 0.0] for m in METHODS} for p in patterns}
     sel_origin_counts = {}
     for o in sel_origins:
-        fc = get_fc(o, METHODS)
-        act = D.asof_net_slice(P, adj, o, 5)[idx]  # label as known at horizon end
-        elig_o, pattern_o = cls_at(o)              # as-of eligibility + ADI/CV2 pattern
-        sel_origin_counts[str(o)] = {'eligible_main_skus': int(elig_o.sum()),
-            'pattern_counts': {p: int(((pattern_o == p) & elig_o).sum()) for p in np.unique(pattern_o)}}
+        rows_o, hist, pattern_o = early_sample(o)
+        fc = forecast_all(hist, METHODS)
+        act = D.asof_net_slice(P, adj, o, 5)[rows_o]
+        sel_origin_counts[str(o)] = {'eligible_main_skus': len(rows_o),
+            'pattern_counts': {p: int((pattern_o == p).sum()) for p in np.unique(pattern_o)}}
         for m in METHODS:
-            sel_tot[m][0] += np.abs(fc[m][elig_o, :5] - act[elig_o]).sum()
-            sel_tot[m][1] += act[elig_o].sum()
+            sel_tot[m][0] += np.abs(fc[m][:, :5] - act).sum()
+            sel_tot[m][1] += act.sum()
             for p in pat_err:
-                mask = elig_o & (pattern_o == p)
+                mask = pattern_o == p
                 pat_err[p][m][0] += np.abs(fc[m][mask, :5] - act[mask]).sum()
                 pat_err[p][m][1] += act[mask].sum()
-        print('sel origin', o, 'eligible', int(elig_o.sum()), flush=True)
+        print('sel origin', o, 'eligible', len(rows_o), flush=True)
     sel_wape = {m: float(sel_tot[m][0] / max(sel_tot[m][1], 1e-9)) for m in METHODS}
     chosen = {}
     for p, d in pat_err.items():
-        chosen[p] = min(METHODS, key=lambda m: d[m][0] / max(d[m][1], 1e-9))
+        chosen[p] = (min(METHODS, key=lambda m: d[m][0] / d[m][1])
+                     if d[METHODS[0]][1] else 'lgbm_global')
     print('chosen per pattern', chosen, flush=True)
 
     def tiered_forecast(hist, fc_all=None, pattern_vec=None):
         pv = pattern if pattern_vec is None else pattern_vec
-        out = np.zeros((n, H_MAX))
+        out = np.zeros((len(hist), H_MAX))
         for p in np.unique(pv):
             mask = pv == p; m = chosen[p]
             src = fc_all[m] if fc_all is not None else (lgbm_forecast(hist) if m == 'lgbm_global' else stat_forecast(hist, m))
@@ -105,30 +106,30 @@ def main():
     cal_origins = [66,68,70,72]
     resid = {'unified': {}, 'tiered': {}}  # H -> standardized E_H pooled by pattern
     for H in (2, 3, 5):
-        resid['unified'][H] = {p: [] for p in np.unique(pattern)}
-        resid['tiered'][H] = {p: [] for p in np.unique(pattern)}
+        resid['unified'][H] = {p: [] for p in patterns}
+        resid['tiered'][H] = {p: [] for p in patterns}
     cal_origin_counts = {}
     for o in cal_origins:
-        hist = hist_at(o); fc = get_fc(o, METHODS)
-        elig_o, pattern_o = cls_at(o)
-        cal_origin_counts[str(o)] = {'eligible_main_skus': int(elig_o.sum())}
+        rows_o, hist, pattern_o = early_sample(o)
+        fc = forecast_all(hist, METHODS)
+        cal_origin_counts[str(o)] = {'eligible_main_skus': len(rows_o)}
         uni = fc['lgbm_global']; tie = tiered_forecast(hist, fc, pattern_vec=pattern_o)
         for H in (2, 3, 5):
             # protection-period net outflow actually replayed in simulation:
             # gross demand in horizon minus cancellations returning in horizon
-            act_cum = G[:, o+1:o+1+H].sum(axis=1) - R[:, o+1:o+1+H].sum(axis=1)
+            act_cum = (P[rows_o, o+1:o+1+H] - R_all[rows_o, o+1:o+1+H]).sum(axis=1)
             for name, f in (('unified', uni), ('tiered', tie)):
                 e = (act_cum - f[:, :H].sum(axis=1)) / origin_scale(hist, f[:, :H].sum(axis=1), H)
-                for p in np.unique(pattern):
-                    resid[name][H][p].extend(e[elig_o & (pattern_o == p)].tolist())
-        print('cal origin', o, 'eligible', int(elig_o.sum()), flush=True)
+                for p in patterns:
+                    resid[name][H][p].extend(e[pattern_o == p].tolist())
+        print('cal origin', o, 'eligible', len(rows_o), flush=True)
     resid_pool = {name: {H: {p: np.array(v) for p, v in d.items()} for H, d in hd.items()}
                   for name, hd in resid.items()}
 
     def safety_stock(kind, alpha_vec, H=5, weeks=None, origin=None):
         def one(sc):
             ss = np.zeros(n)
-            for p in np.unique(pattern):
+            for p in patterns:
                 mask = pattern == p; pool = resid_pool[kind][H][p]
                 # vectorised quantile (identical values to per-SKU q_of,
                 # one sort per pattern instead of one per SKU)
@@ -147,7 +148,7 @@ def main():
             hist = hist_at(o); fc = get_fc(o, ['seasonal_naive','ma4','lgbm_global'])
             # tiered needs chosen methods only
             tie = np.zeros((n, H_MAX))
-            for p in np.unique(pattern):
+            for p in patterns:
                 mask = pattern == p; m = chosen[p]
                 src = fc[m] if m in fc else stat_forecast(hist, m)
                 tie[mask] = src[mask]
@@ -166,7 +167,7 @@ def main():
         if split == 'test':
             eval_res['test_by_pattern'] = {}
             act2 = np.stack(acts)  # origins, n, 5
-            for p in np.unique(pattern):
+            for p in patterns:
                 mask = pattern == p
                 eval_res['test_by_pattern'][p] = {
                     k: wape(np.stack(preds[k])[:, mask, :].ravel(), act2[:, mask, :].ravel())
@@ -178,7 +179,7 @@ def main():
         hist = hist_at(o)
         uni = get_fc(o, ['lgbm_global'])['lgbm_global']
         tie = np.zeros((n, H_MAX))
-        for p in np.unique(pattern):
+        for p in patterns:
             mask = pattern == p; m = chosen[p]
             src = uni if m == 'lgbm_global' else stat_forecast(hist, m)
             tie[mask] = src[mask]
@@ -197,14 +198,15 @@ def main():
         ss = safety_stock(kind, alpha_vec, H, weeks=val_weeks+test_weeks)
         val = simulate(G[:, val_weeks], cum_matrix(kind, val_weeks, H), ss[:, :len(val_weeks)], prices,
                        lt_mean=lt, lt_cv=lt_cv, seed=seed, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :H].sum(axis=1),
-                       returns=R[:, val_weeks])
+                       return_events=events, week_start=TRAIN_END, init_safety_stock=safety_stock(kind, alpha_vec, H, origin=77))
         # carry state: pipeline keys are relative to val start; shift to test frame
         pipe = {k - len(val_weeks): v for k, v in val['end_pipeline'].items() if k >= len(val_weeks)}
         # orders arriving during test from validation orders: keys<0 in test frame = arrival week offset
         pipe = {k: v for k, v in pipe.items()}
         test = simulate(G[:, test_weeks], cum_matrix(kind, test_weeks, H), ss[:, len(val_weeks):], prices,
                         lt_mean=lt, lt_cv=lt_cv, seed=seed+1,
-                        init_oh=val['end_oh'], init_pipeline=pipe, returns=R[:, test_weeks])
+                        init_oh=val['end_oh'], init_pipeline=pipe, return_events=events, week_start=VAL_END,
+                        prior_fill_rates=val['fill_rates'])
         return val, test, ss
 
     # reference budget: A uniform 95% validation avg inventory amount
@@ -218,7 +220,7 @@ def main():
         for delta in np.arange(-0.08, 0.0801, 0.002):
             alpha = np.clip(0.95 + delta + offsets, 0.50, 0.995)
             ss = safety_stock(kind, alpha, weeks=val_weeks)
-            val = simulate(G[:, val_weeks], cum_matrix(kind, val_weeks), ss, prices, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :5].sum(axis=1), returns=R[:, val_weeks])
+            val = simulate(G[:, val_weeks], cum_matrix(kind, val_weeks), ss, prices, metric_start=4, order_last_week=True, init_cum_forecast=sim_fc[kind][77][:, :5].sum(axis=1), return_events=events, week_start=TRAIN_END, init_safety_stock=safety_stock(kind, alpha, origin=77))
             diff = abs(val['avg_inventory_amount'] - ref_budget) / ref_budget
             if best is None or diff < best[0]:
                 best = (diff, float(delta), alpha)
@@ -296,7 +298,7 @@ def main():
             mask = (abc == a) & (xyz == x)
             nine[a+x] = {'skus': int(mask.sum()),
                          'sales_share': float(cls['sales_train'][idx][mask].sum()/cls['sales_train'][idx].sum())}
-    pat_summary = {p: int((pattern == p).sum()) for p in np.unique(pattern)}
+    pat_summary = {p: int((pattern == p).sum()) for p in patterns}
 
     # ---- Replenishment table: D-strategy order decision at end of week 90
     # (last validation week / test start). Use the PRE-ORDER snapshot recorded
@@ -313,7 +315,7 @@ def main():
     on_hand = snap['on_hand_before_order']; on_order = snap['on_order_before_order']
     inv_position = snap['inv_position_before_order']
     suggested = snap['suggested_order']
-    assert np.allclose(suggested, np.maximum(np.ceil(S - inv_position), 0))
+    assert np.allclose(suggested, np.maximum(np.ceil(np.round(S - inv_position, 8)), 0))
     weekly_fc = np.maximum(fc90 / 5.0, 1e-9)
     cover_weeks = on_hand / weekly_fc
     risk = np.where((abc == 'A') & (cover_weeks < 4), '高',
@@ -365,11 +367,14 @@ def main():
         'week_idx': np.tile(np.arange(TRAIN_END), n),
         'qty': train_hist.ravel()})
     train_long.to_sql('training_demand_long', db, if_exists='replace', index=False)
+    replay_returns = R.copy()
+    replay_returns[:, val_weeks] = _valD['restocked']
+    replay_returns[:, test_weeks] = _testD['restocked']
     flow_long = pd.DataFrame({
         'sku': np.repeat(skus[idx], N_WEEKS),
         'week_idx': np.tile(np.arange(N_WEEKS), n),
-        'gross_demand': G.ravel(), 'returns_qty': R.ravel(),
-        'net_flow': (G - R).ravel()})
+        'gross_demand': G.ravel(), 'paired_qty': R.ravel(), 'returns_qty': replay_returns.ravel(),
+        'net_flow': (G - replay_returns).ravel()})
     flow_long.to_sql('weekly_flow', db, if_exists='replace', index=False)
     weekly = pd.DataFrame(G, columns=[f'w{i}' for i in range(N_WEEKS)])  # gross demand, wide (compat)
     weekly.insert(0, 'sku', skus[idx]); weekly.insert(1, 'abc', abc); weekly.insert(2, 'xyz', xyz)
@@ -407,10 +412,12 @@ def main():
                'calibration_origin_counts': cal_origin_counts,
                'cancellation_replay': {
                    'validation_gross_demand': float(G[:, val_weeks].sum()),
-                   'validation_returns': float(R[:, val_weeks].sum()),
+                   'validation_paired': float(R[:, val_weeks].sum()),
+                   'validation_returns': _valD['total_returns'],
                    'test_gross_demand': float(G[:, test_weeks].sum()),
-                   'test_returns': float(R[:, test_weeks].sum()),
-                   'note': 'gross outflow in purchase week, paired cancellation restocked in cancel week; final_series not used in simulation'},
+                   'test_paired': float(R[:, test_weeks].sum()),
+                   'test_returns': _testD['total_returns'],
+                   'note': 'D strategy: paired quantity times realized SKU-week fill fraction, restocked after cancel-week demand. Historical pre-validation sales deemed fulfilled.'},
                'replenishment_summary': repl_summary,
                'sql_validation': sql_validation,
                'calibration_residual_pool_sizes': {k: {str(H): {p: int(len(v)) for p, v in d.items()}

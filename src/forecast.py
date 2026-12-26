@@ -87,7 +87,7 @@ def lgbm_forecast(hist, h=H_MAX, train_weeks=52):
     try:
         from lightgbm import LGBMRegressor as _Reg
         kw = dict(objective='tweedie', tweedie_variance_power=1.4, n_estimators=300, learning_rate=0.05, num_leaves=63,
-                  min_child_samples=40, random_state=SEED, verbose=-1)
+                  min_child_samples=40, random_state=SEED, verbose=-1, n_jobs=2)
     except ImportError:
         from sklearn.ensemble import HistGradientBoostingRegressor as _Reg
         kw = dict(loss='poisson', max_iter=300, learning_rate=0.05, min_samples_leaf=40, random_state=SEED)

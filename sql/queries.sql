@@ -1,7 +1,7 @@
 -- outputs/retail.db 由 run_pipeline.py 本地生成
 -- 表: sku_dim(sku,abc,xyz,pattern,ref_price,train_sales_amount)
 --     training_demand_long(sku,week_idx,qty) 训练期 w0..w77 净需求(训练期末 as-of 口径, ABC 的计算基础)
---     weekly_flow(sku,week_idx,gross_demand,returns_qty,net_flow) 毛需求与取消退回(按发生周)
+--     weekly_flow(sku,week_idx,gross_demand,paired_qty,returns_qty,net_flow) 历史配对量与模拟回库量按取消发生周记录
 --     weekly_demand 毛需求宽表(兼容旧口径) / replenishment 下单前快照补货表
 --1 九宫格汇总
 SELECT abc, xyz, COUNT(*) AS skus FROM sku_dim GROUP BY abc, xyz ORDER BY abc, xyz;
@@ -24,11 +24,15 @@ SELECT sku, sales_amount, cum_share,
             WHEN cum_share <= 0.95 THEN 'B' ELSE 'C' END AS abc_reproduced
 FROM ranked
 ORDER BY sales_amount DESC, sku ASC;
---3 防泄露滚动均值: 只用当周之前的 3 周毛需求
-SELECT sku, week_idx, gross_demand,
-       AVG(gross_demand) OVER (PARTITION BY sku ORDER BY week_idx
-         ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING) AS roll_mean_prev3
-FROM weekly_flow
+--3 先计算完整历史上的前三周均值，再筛选展示期
+WITH rolling AS (
+  SELECT sku, week_idx, gross_demand,
+         AVG(gross_demand) OVER (PARTITION BY sku ORDER BY week_idx
+           ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING) AS roll_mean_prev3
+  FROM weekly_flow
+)
+SELECT sku, week_idx, gross_demand, roll_mean_prev3
+FROM rolling
 WHERE week_idx BETWEEN 85 AND 90
 ORDER BY sku, week_idx
 LIMIT 20;
@@ -48,10 +52,10 @@ SELECT abc,
        SUM(CASE WHEN net_suggested_order = 0 THEN 1 ELSE 0 END) AS skus_zero_order,
        SUM(suggested_order_amount) AS suggested_amount
 FROM replenishment GROUP BY abc ORDER BY abc;
---7 取消回放核对: 验证期与测试期毛需求和取消退回量
+--7 D 策略配对量与实际退回量核对: 验证期与测试期毛需求和取消退回量
 SELECT CASE WHEN week_idx BETWEEN 78 AND 90 THEN 'validation'
             WHEN week_idx BETWEEN 91 AND 103 THEN 'test' END AS period,
-       SUM(gross_demand) AS gross_demand, SUM(returns_qty) AS returns_qty,
+       SUM(gross_demand) AS gross_demand, SUM(paired_qty) AS paired_qty, SUM(returns_qty) AS restocked_D,
        SUM(net_flow) AS net_flow
 FROM weekly_flow
 WHERE week_idx BETWEEN 78 AND 103

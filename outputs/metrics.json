@@ -69,34 +69,34 @@
  },
  "n_main_skus": 2585,
  "chosen_method_by_pattern": {
+  "Smooth": "lgbm_global",
   "Erratic": "lgbm_global",
-  "Intermittent": "sba",
-  "Lumpy": "lgbm_global",
-  "Smooth": "lgbm_global"
+  "Intermittent": "ses",
+  "Lumpy": "lgbm_global"
  },
  "selection_cv_wape": {
-  "naive": 1.18302025499399,
-  "seasonal_naive": 1.4031224958502662,
-  "ma4": 1.206891956671055,
-  "ses": 1.301170561346363,
-  "holt": 1.29637673202594,
-  "croston": 1.4531198253298576,
-  "sba": 1.3924173319514717,
-  "lgbm_global": 1.1122125162477439
+  "naive": 1.183045775529624,
+  "seasonal_naive": 1.511637952621826,
+  "ma4": 1.2074550240038922,
+  "ses": 1.3155503229834264,
+  "holt": 1.297586151970493,
+  "croston": 1.580071625727618,
+  "sba": 1.5130210990729858,
+  "lgbm_global": 1.0984231745674962
  },
  "forecast_eval": {
   "validation": {
    "unified": {
     "wape": 0.7888355819505182,
-    "bias": -0.035418967402225957,
+    "bias": -0.035418967402225415,
     "mae": 19.109161371874134,
     "fva_vs_seasonal_naive": 0.492456237503355
    },
    "tiered": {
-    "wape": 0.7928698119611578,
-    "bias": -0.03529340509165837,
-    "mae": 19.206888647428755,
-    "fva_vs_seasonal_naive": 0.48842200749271536
+    "wape": 0.7868831173435207,
+    "bias": -0.03446179325512045,
+    "mae": 19.061863858803367,
+    "fva_vs_seasonal_naive": 0.4944087021103525
    },
    "seasonal_naive": {
     "wape": 1.2812918194538732,
@@ -119,10 +119,10 @@
     "fva_vs_seasonal_naive": 0.5532211144753181
    },
    "tiered": {
-    "wape": 0.7098070718381202,
-    "bias": -0.14876734404710515,
-    "mae": 23.15381820536643,
-    "fva_vs_seasonal_naive": 0.5486618148973634
+    "wape": 0.7048395186621939,
+    "bias": -0.14842668819073573,
+    "mae": 22.991777239977008,
+    "fva_vs_seasonal_naive": 0.5536293680732898
    },
    "seasonal_naive": {
     "wape": 1.2584688867354836,
@@ -138,6 +138,11 @@
    }
   },
   "test_by_pattern": {
+   "Smooth": {
+    "unified": 0.5087214903948234,
+    "tiered": 0.5087214903948234,
+    "seasonal_naive": 0.7775628563917656
+   },
    "Erratic": {
     "unified": 0.6783831183316833,
     "tiered": 0.6783831183316833,
@@ -145,53 +150,48 @@
    },
    "Intermittent": {
     "unified": 0.6322883857698163,
-    "tiered": 0.8074723679848499,
+    "tiered": 0.6166018773876696,
     "seasonal_naive": 1.1036707002177104
    },
    "Lumpy": {
     "unified": 0.8571141879800271,
     "tiered": 0.8571141879800271,
     "seasonal_naive": 1.6518341988570344
-   },
-   "Smooth": {
-    "unified": 0.5087214903948234,
-    "tiered": 0.5087214903948234,
-    "seasonal_naive": 0.7775628563917656
    }
   }
  },
  "strategies": {
   "A_unified_uniform": {
    "val": {
-    "fill_rate_units": 0.9693493020260813,
-    "fill_rate_amount": 0.9684000736807512,
-    "csl_demand_weeks": 0.970703125,
-    "stockout_units": 17375.880681414546,
-    "stockout_sku_weeks": 345,
-    "avg_inventory_units": 1088340.9501668876,
-    "avg_inventory_amount": 2113402.7327773026,
+    "fill_rate_units": 0.9595531288948514,
+    "fill_rate_amount": 0.9464296524534005,
+    "csl_demand_weeks": 0.9635699728260869,
+    "stockout_units": 22929.331229508716,
+    "stockout_sku_weeks": 429,
+    "avg_inventory_units": 1050833.9427025234,
+    "avg_inventory_amount": 2036316.9708173545,
     "demand_units": 566900.0,
-    "total_arrivals": 855527.0,
-    "total_filled": 791481.3284953781,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 1036438.0,
+    "total_filled": 771643.4014125209,
+    "total_returns": 3735.940861472575,
+    "returns_units": 2840.5976317961363,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.9606107756185815,
-    "fill_rate_amount": 0.9527957123401637,
-    "csl_demand_weeks": 0.9794133923630326,
-    "stockout_units": 43741.41856177008,
-    "stockout_sku_weeks": 372,
-    "avg_inventory_units": 1315873.281708971,
-    "avg_inventory_amount": 2585179.160436898,
+    "fill_rate_units": 0.9595642145886317,
+    "fill_rate_amount": 0.9512897672419688,
+    "csl_demand_weeks": 0.97830658550083,
+    "stockout_units": 44903.61621304098,
+    "stockout_sku_weeks": 392,
+    "avg_inventory_units": 1277819.6371639746,
+    "avg_inventory_amount": 2510599.637903707,
     "demand_units": 1110492.0,
-    "total_arrivals": 1321524.0,
-    "total_filled": 1066750.58143823,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1299580.0,
+    "total_filled": 1065588.3837869589,
+    "total_returns": 16883.72190129858,
+    "returns_units": 16883.72190129858,
     "lt_pmf": {
      "4": 1.0
     }
@@ -201,381 +201,381 @@
   },
   "B_tiered_uniform": {
    "val": {
-    "fill_rate_units": 0.966203081797606,
-    "fill_rate_amount": 0.9674450875133783,
-    "csl_demand_weeks": 0.9686650815217391,
-    "stockout_units": 19159.4729289372,
-    "stockout_sku_weeks": 369,
-    "avg_inventory_units": 1081336.7812489998,
-    "avg_inventory_amount": 2093985.5284774576,
+    "fill_rate_units": 0.9593160766842473,
+    "fill_rate_amount": 0.9463891467372947,
+    "csl_demand_weeks": 0.9624660326086957,
+    "stockout_units": 23063.716127700227,
+    "stockout_sku_weeks": 442,
+    "avg_inventory_units": 1052499.3183982917,
+    "avg_inventory_amount": 2037134.3631510374,
     "demand_units": 566900.0,
-    "total_arrivals": 841640.0,
-    "total_filled": 789292.7037004565,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 1030601.0,
+    "total_filled": 771704.1543901626,
+    "total_returns": 3730.4431007468024,
+    "returns_units": 2834.5565412177034,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.9603498847037745,
-    "fill_rate_amount": 0.952318580446002,
-    "csl_demand_weeks": 0.9760376314333149,
-    "stockout_units": 44031.13583553604,
-    "stockout_sku_weeks": 433,
-    "avg_inventory_units": 1303912.269449186,
-    "avg_inventory_amount": 2554100.3006384806,
+    "fill_rate_units": 0.9594528505224219,
+    "fill_rate_amount": 0.9511396676423144,
+    "csl_demand_weeks": 0.9774211400110681,
+    "stockout_units": 45027.28511765457,
+    "stockout_sku_weeks": 408,
+    "avg_inventory_units": 1281282.4616434132,
+    "avg_inventory_amount": 2511106.830498535,
     "demand_units": 1110492.0,
-    "total_arrivals": 1322817.0,
-    "total_filled": 1066460.864164464,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1303752.0,
+    "total_filled": 1065464.7148823454,
+    "total_returns": 16864.033617144414,
+    "returns_units": 16864.033617144414,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "delta_alpha": 6.938893903907228e-17,
-   "val_budget_diff_pct": 0.9187649849552408,
-   "test_budget_vs_A_pct": -1.2021936535015598
+   "val_budget_diff_pct": 0.040140721969957716,
+   "test_budget_vs_A_pct": 0.020202050027040563
   },
   "C_unified_tieredABCXYZ": {
    "val": {
-    "fill_rate_units": 0.9555016938125286,
-    "fill_rate_amount": 0.9614816843043148,
-    "csl_demand_weeks": 0.9515964673913043,
-    "stockout_units": 25226.08977767752,
-    "stockout_sku_weeks": 570,
-    "avg_inventory_units": 1041510.6488096972,
-    "avg_inventory_amount": 2104137.2116135517,
+    "fill_rate_units": 0.9458837267729688,
+    "fill_rate_amount": 0.939405841020663,
+    "csl_demand_weeks": 0.942764945652174,
+    "stockout_units": 30678.515292403943,
+    "stockout_sku_weeks": 674,
+    "avg_inventory_units": 1015337.1593436777,
+    "avg_inventory_amount": 2044061.7343599084,
     "demand_units": 566900.0,
-    "total_arrivals": 782683.0,
-    "total_filled": 778916.0832008827,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 928795.0,
+    "total_filled": 759309.4717643764,
+    "total_returns": 3613.0219026834216,
+    "returns_units": 2719.0781900494167,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.9510704874650341,
-    "fill_rate_amount": 0.9464731975271002,
-    "csl_demand_weeks": 0.9649695628112894,
-    "stockout_units": 54335.83223397948,
-    "stockout_sku_weeks": 633,
-    "avg_inventory_units": 1199947.5531267156,
-    "avg_inventory_amount": 2489010.4268644378,
+    "fill_rate_units": 0.9496027051730773,
+    "fill_rate_amount": 0.9446934751644217,
+    "csl_demand_weeks": 0.9634200332042059,
+    "stockout_units": 55965.79272693916,
+    "stockout_sku_weeks": 661,
+    "avg_inventory_units": 1176186.140796684,
+    "avg_inventory_amount": 2438548.780428501,
     "demand_units": 1110492.0,
-    "total_arrivals": 1221727.0,
-    "total_filled": 1056156.1677660206,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1210693.0,
+    "total_filled": 1054526.207273061,
+    "total_returns": 16673.869188261146,
+    "returns_units": 16673.869188261146,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "delta_alpha": -0.003999999999999934,
-   "val_budget_diff_pct": 0.43841720369002896,
-   "test_budget_vs_A_pct": -3.7200026614870096
+   "val_budget_diff_pct": 0.38033192540968785,
+   "test_budget_vs_A_pct": -2.869866480796879
   },
   "D_tiered_tieredABCXYZ": {
    "val": {
-    "fill_rate_units": 0.9510133452207298,
-    "fill_rate_amount": 0.9601662086609946,
-    "csl_demand_weeks": 0.9485394021739131,
-    "stockout_units": 27770.53459436831,
-    "stockout_sku_weeks": 606,
-    "avg_inventory_units": 1034346.8098869266,
-    "avg_inventory_amount": 2081517.400889344,
+    "fill_rate_units": 0.9458045210537701,
+    "fill_rate_amount": 0.9396428388319494,
+    "csl_demand_weeks": 0.940811820652174,
+    "stockout_units": 30723.41701461766,
+    "stockout_sku_weeks": 697,
+    "avg_inventory_units": 1016451.9900756156,
+    "avg_inventory_amount": 2045633.5999852386,
     "demand_units": 566900.0,
-    "total_arrivals": 769896.0,
-    "total_filled": 776034.1353220972,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 922317.0,
+    "total_filled": 759361.5340907098,
+    "total_returns": 3610.120217689572,
+    "returns_units": 2715.9940914289987,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.949640256112594,
-    "fill_rate_amount": 0.9455578748738763,
-    "csl_demand_weeks": 0.9594355285002767,
-    "stockout_units": 55924.09270901333,
-    "stockout_sku_weeks": 733,
-    "avg_inventory_units": 1187782.804331473,
-    "avg_inventory_amount": 2453801.498383154,
+    "fill_rate_units": 0.949422040636774,
+    "fill_rate_amount": 0.9444221814656306,
+    "csl_demand_weeks": 0.9620918649695628,
+    "stockout_units": 56166.41924918752,
+    "stockout_sku_weeks": 685,
+    "avg_inventory_units": 1178343.962706188,
+    "avg_inventory_amount": 2440472.008024256,
     "demand_units": 1110492.0,
-    "total_arrivals": 1220304.0,
-    "total_filled": 1054567.9072909867,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1214511.0,
+    "total_filled": 1054325.5807508125,
+    "total_returns": 16645.587228720637,
+    "returns_units": 16645.587228720637,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "delta_alpha": -0.003999999999999934,
-   "val_budget_diff_pct": 1.5087201030565929,
-   "test_budget_vs_A_pct": -5.081955791084935
+   "val_budget_diff_pct": 0.4575235241566804,
+   "test_budget_vs_A_pct": -2.793262168156996
   },
   "C_unified_tieredABC": {
    "val": {
-    "fill_rate_units": 0.9572510803413372,
-    "fill_rate_amount": 0.9640091685518993,
-    "csl_demand_weeks": 0.9540591032608695,
-    "stockout_units": 24234.36255449587,
-    "stockout_sku_weeks": 541,
-    "avg_inventory_units": 1035924.5970472613,
-    "avg_inventory_amount": 2140868.752714799,
+    "fill_rate_units": 0.9473651365432253,
+    "fill_rate_amount": 0.9406550711038396,
+    "csl_demand_weeks": 0.9448029891304348,
+    "stockout_units": 29838.70409364544,
+    "stockout_sku_weeks": 650,
+    "avg_inventory_units": 996463.8092595107,
+    "avg_inventory_amount": 2043153.9772859307,
     "demand_units": 566900.0,
-    "total_arrivals": 796255.0,
-    "total_filled": 780708.539731893,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 937652.0,
+    "total_filled": 760711.3169698024,
+    "total_returns": 3653.176831624476,
+    "returns_units": 2758.5830359720494,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.9527084060490436,
-    "fill_rate_amount": 0.9485177731296696,
-    "csl_demand_weeks": 0.9674045379081351,
-    "stockout_units": 52516.93674978545,
-    "stockout_sku_weeks": 589,
-    "avg_inventory_units": 1210810.149164441,
-    "avg_inventory_amount": 2564930.1430735313,
+    "fill_rate_units": 0.9509179510229749,
+    "fill_rate_amount": 0.9463375857166622,
+    "csl_demand_weeks": 0.9650802434975096,
+    "stockout_units": 54505.22273259469,
+    "stockout_sku_weeks": 631,
+    "avg_inventory_units": 1167825.7203127092,
+    "avg_inventory_amount": 2461919.3902153233,
     "demand_units": 1110492.0,
-    "total_arrivals": 1246593.0,
-    "total_filled": 1057975.0632502146,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1227223.0,
+    "total_filled": 1055986.7772674055,
+    "total_returns": 16831.98849341472,
+    "returns_units": 16831.98849341472,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "delta_alpha": -0.017999999999999947,
-   "val_budget_diff_pct": 1.299611262516067,
-   "test_budget_vs_A_pct": -0.7832732706983703
+   "val_budget_diff_pct": 0.3357535475349817,
+   "test_budget_vs_A_pct": -1.9389888755433238
   },
   "D_tiered_tieredABC": {
    "val": {
-    "fill_rate_units": 0.9528249392142493,
-    "fill_rate_amount": 0.9626037065869676,
-    "csl_demand_weeks": 0.9513417119565217,
-    "stockout_units": 26743.541959442053,
-    "stockout_sku_weeks": 573,
-    "avg_inventory_units": 1028527.0362922841,
-    "avg_inventory_amount": 2116775.3125476255,
+    "fill_rate_units": 0.9473333276595051,
+    "fill_rate_amount": 0.9407804251842768,
+    "csl_demand_weeks": 0.9429347826086957,
+    "stockout_units": 29856.73654982648,
+    "stockout_sku_weeks": 672,
+    "avg_inventory_units": 999135.672537933,
+    "avg_inventory_amount": 2048284.5956928986,
     "demand_units": 566900.0,
-    "total_arrivals": 783343.0,
-    "total_filled": 777857.8217427514,
-    "total_returns": 4185.0,
-    "returns_units": 3169.0,
+    "total_arrivals": 931539.0,
+    "total_filled": 760800.5386445705,
+    "total_returns": 3650.742939211872,
+    "returns_units": 2755.918966293546,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "test": {
-    "fill_rate_units": 0.9514445993290791,
-    "fill_rate_amount": 0.9476406541480259,
-    "csl_demand_weeks": 0.9618151632540122,
-    "stockout_units": 53920.38400185226,
-    "stockout_sku_weeks": 690,
-    "avg_inventory_units": 1198628.7229284374,
-    "avg_inventory_amount": 2528835.0367136523,
+    "fill_rate_units": 0.9507423928720556,
+    "fill_rate_amount": 0.9460753287866742,
+    "csl_demand_weeks": 0.9640841173215274,
+    "stockout_units": 54700.17865472515,
+    "stockout_sku_weeks": 649,
+    "avg_inventory_units": 1172144.9255196436,
+    "avg_inventory_amount": 2468680.0985470945,
     "demand_units": 1110492.0,
-    "total_arrivals": 1245883.0,
-    "total_filled": 1056571.6159981478,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1231920.0,
+    "total_filled": 1055791.8213452748,
+    "total_returns": 16804.124335053206,
+    "returns_units": 16804.124335053206,
     "lt_pmf": {
      "4": 1.0
     }
    },
    "delta_alpha": -0.017999999999999947,
-   "val_budget_diff_pct": 0.15958055310597874,
-   "test_budget_vs_A_pct": -2.1795055671779195
+   "val_budget_diff_pct": 0.587709332439558,
+   "test_budget_vs_A_pct": -1.6697022784411208
   }
  },
  "class_fills": {
   "A_unified_uniform": {
    "A": {
-    "fill_units": 0.9779272645108178,
-    "fill_amount": 0.9709511249921479
+    "fill_units": 0.9783548494041181,
+    "fill_amount": 0.9711178110102832
    },
    "B": {
-    "fill_units": 0.9301856902036162,
-    "fill_amount": 0.9010184823351922
+    "fill_units": 0.9261436104536553,
+    "fill_amount": 0.8934758532962594
    },
    "C": {
-    "fill_units": 0.9122032204871752,
-    "fill_amount": 0.873849020061086
+    "fill_units": 0.9076898176975422,
+    "fill_amount": 0.8675122086915221
    }
   },
   "B_tiered_uniform": {
    "A": {
-    "fill_units": 0.9778997536159223,
-    "fill_amount": 0.9709287680020544
+    "fill_units": 0.9783548494041181,
+    "fill_amount": 0.9711178110102832
    },
    "B": {
-    "fill_units": 0.9301856902036162,
-    "fill_amount": 0.9010184823351922
+    "fill_units": 0.9261436104536553,
+    "fill_amount": 0.8934758532962594
    },
    "C": {
-    "fill_units": 0.9102075423390057,
-    "fill_amount": 0.8679731672478496
+    "fill_units": 0.9067718273576921,
+    "fill_amount": 0.8655944773635331
    }
   },
   "C_unified_tieredABCXYZ": {
    "A": {
-    "fill_units": 0.9827057893977923,
-    "fill_amount": 0.9757564646916859
+    "fill_units": 0.9830228780018848,
+    "fill_amount": 0.9759284440686751
    },
    "B": {
-    "fill_units": 0.9095168166847444,
-    "fill_amount": 0.8726516786233792
+    "fill_units": 0.9064579394332972,
+    "fill_amount": 0.8660116031917887
    },
    "C": {
-    "fill_units": 0.8400022681333198,
-    "fill_amount": 0.800449905949106
+    "fill_units": 0.8310526257998828,
+    "fill_amount": 0.7888225897331527
    }
   },
   "D_tiered_tieredABCXYZ": {
    "A": {
-    "fill_units": 0.9827057893977923,
-    "fill_amount": 0.9757564646916859
+    "fill_units": 0.9830228780018848,
+    "fill_amount": 0.9759284440686751
    },
    "B": {
-    "fill_units": 0.9095168166847444,
-    "fill_amount": 0.8726516786233792
+    "fill_units": 0.9064579394332972,
+    "fill_amount": 0.8660116031917887
    },
    "C": {
-    "fill_units": 0.8282126612163468,
-    "fill_amount": 0.7887553849020895
+    "fill_units": 0.8295633815155804,
+    "fill_amount": 0.7853564350834673
    }
   },
   "C_unified_tieredABC": {
    "A": {
-    "fill_units": 0.982636319483322,
-    "fill_amount": 0.9764519451589042
+    "fill_units": 0.9825603805510522,
+    "fill_amount": 0.9761774078569366
    },
    "B": {
-    "fill_units": 0.914137466317102,
-    "fill_amount": 0.8790077271407947
+    "fill_units": 0.9109264362610786,
+    "fill_amount": 0.8720949177573168
    },
    "C": {
-    "fill_units": 0.8464407934038811,
-    "fill_amount": 0.807466078375209
+    "fill_units": 0.8372894812662272,
+    "fill_amount": 0.7956454953960366
    }
   },
   "D_tiered_tieredABC": {
    "A": {
-    "fill_units": 0.982636319483322,
-    "fill_amount": 0.9764519451589042
+    "fill_units": 0.9825603805510522,
+    "fill_amount": 0.9761774078569366
    },
    "B": {
-    "fill_units": 0.914137466317102,
-    "fill_amount": 0.8790077271407947
+    "fill_units": 0.9109264362610786,
+    "fill_amount": 0.8720949177573168
    },
    "C": {
-    "fill_units": 0.8360230491543298,
-    "fill_amount": 0.7962596624130974
+    "fill_units": 0.8358423296659806,
+    "fill_amount": 0.7922947980472205
    }
   }
  },
  "bootstrap": {
-  "D_minus_A_fill_mean": -0.01091810384890237,
+  "D_minus_A_fill_mean": -0.010110909025821567,
   "ci95": [
-   -0.015998327941640387,
-   -0.006146373625345673
+   -0.015381713370402728,
+   -0.005762762527540156
   ]
  },
  "sensitivity": {
   "D_LT1": {
-   "fill_rate_units": 0.9387085068404671,
-   "fill_rate_amount": 0.9351812016248774,
+   "fill_rate_units": 0.9363181871063935,
+   "fill_rate_amount": 0.9331855248451758,
    "csl_demand_weeks": 0.9361925843940232,
-   "stockout_units": 68063.71282171598,
+   "stockout_units": 70718.14376384695,
    "stockout_sku_weeks": 1153,
-   "avg_inventory_units": 497359.10212114925,
-   "avg_inventory_amount": 1010219.1631445524,
+   "avg_inventory_units": 486634.5352542876,
+   "avg_inventory_amount": 988984.0035409118,
    "demand_units": 1110492.0,
-   "total_arrivals": 1123404.0,
-   "total_filled": 1042428.287178284,
-   "total_returns": 21276.0,
-   "returns_units": 21276.0,
+   "total_arrivals": 1115840.0,
+   "total_filled": 1039773.856236153,
+   "total_returns": 14262.369804178288,
+   "returns_units": 14262.369804178288,
    "lt_pmf": {
     "1": 1.0
    }
   },
   "D_LT2": {
-   "fill_rate_units": 0.9537901651384538,
-   "fill_rate_amount": 0.9481000745329915,
-   "csl_demand_weeks": 0.9568345323741008,
-   "stockout_units": 51315.65193506818,
-   "stockout_sku_weeks": 780,
-   "avg_inventory_units": 814244.5843195628,
-   "avg_inventory_amount": 1667478.5081373258,
+   "fill_rate_units": 0.9520737274253324,
+   "fill_rate_amount": 0.9464677188036001,
+   "csl_demand_weeks": 0.9574432761483122,
+   "stockout_units": 53221.742283987725,
+   "stockout_sku_weeks": 769,
+   "avg_inventory_units": 797907.7658839262,
+   "avg_inventory_amount": 1637780.794296876,
    "demand_units": 1110492.0,
-   "total_arrivals": 1147566.0,
-   "total_filled": 1059176.3480649318,
-   "total_returns": 21276.0,
-   "returns_units": 21276.0,
+   "total_arrivals": 1137457.0,
+   "total_filled": 1057270.2577160122,
+   "total_returns": 15709.185358161207,
+   "returns_units": 15709.185358161207,
    "lt_pmf": {
     "2": 1.0
    }
   },
   "D_LT4": {
-   "fill_rate_units": 0.949640256112594,
-   "fill_rate_amount": 0.9455578748738763,
-   "csl_demand_weeks": 0.9594355285002767,
-   "stockout_units": 55924.09270901333,
-   "stockout_sku_weeks": 733,
-   "avg_inventory_units": 1187782.804331473,
-   "avg_inventory_amount": 2453801.498383154,
+   "fill_rate_units": 0.949422040636774,
+   "fill_rate_amount": 0.9444221814656306,
+   "csl_demand_weeks": 0.9620918649695628,
+   "stockout_units": 56166.41924918754,
+   "stockout_sku_weeks": 685,
+   "avg_inventory_units": 1178343.962706188,
+   "avg_inventory_amount": 2440472.008024256,
    "demand_units": 1110492.0,
-   "total_arrivals": 1220304.0,
-   "total_filled": 1054567.9072909867,
-   "total_returns": 21276.0,
-   "returns_units": 21276.0,
+   "total_arrivals": 1214511.0,
+   "total_filled": 1054325.5807508125,
+   "total_returns": 16645.587228720637,
+   "returns_units": 16645.587228720637,
    "lt_pmf": {
     "4": 1.0
    }
   },
   "D_LTcv0.3": {
-   "fill_rate_units": 0.947589768522446,
-   "fill_rate_amount": 0.9436959000463728,
-   "csl_demand_weeks": 0.958273381294964,
-   "stockout_units": 58201.14277397199,
-   "stockout_sku_weeks": 754,
-   "avg_inventory_units": 1189072.416707994,
-   "avg_inventory_amount": 2453087.4746687785,
+   "fill_rate_units": 0.9473066141711622,
+   "fill_rate_amount": 0.9426763426761396,
+   "csl_demand_weeks": 0.961759822910902,
+   "stockout_units": 58515.58341583787,
+   "stockout_sku_weeks": 691,
+   "avg_inventory_units": 1179002.5063626203,
+   "avg_inventory_amount": 2438997.1291138073,
    "demand_units": 1110492.0,
-   "total_arrivals": 1211322.0,
-   "total_filled": 1052290.857226028,
-   "total_returns": 21276.0,
-   "returns_units": 21276.0,
+   "total_arrivals": 1205753.0,
+   "total_filled": 1051976.4165841623,
+   "total_returns": 16666.84474200534,
+   "returns_units": 16666.84474200534,
    "lt_pmf": {
-    "1": 0.016901252508552976,
-    "2": 0.08734838150219916,
-    "3": 0.23363794204168037,
-    "4": 0.32422484789513484,
+    "1": 0.01690125250855292,
+    "2": 0.08734838150219922,
+    "3": 0.23363794204168042,
+    "4": 0.3242248478951348,
     "5": 0.23363794204168048,
-    "6": 0.08734838150219912,
-    "7": 0.01690125250855298
+    "6": 0.08734838150219923,
+    "7": 0.01690125250855287
    }
   },
   "D_LTcv0.5": {
-   "fill_rate_units": 0.9490148512572272,
-   "fill_rate_amount": 0.9449347783416211,
-   "csl_demand_weeks": 0.9588821250691755,
-   "stockout_units": 56618.59979765917,
-   "stockout_sku_weeks": 743,
-   "avg_inventory_units": 1188171.7216004268,
-   "avg_inventory_amount": 2449467.9199920287,
+   "fill_rate_units": 0.9483098100046817,
+   "fill_rate_amount": 0.9438532844969493,
+   "csl_demand_weeks": 0.961704482567792,
+   "stockout_units": 57401.54246828073,
+   "stockout_sku_weeks": 692,
+   "avg_inventory_units": 1178049.0958347702,
+   "avg_inventory_amount": 2435585.43630398,
    "demand_units": 1110492.0,
-   "total_arrivals": 1204375.0,
-   "total_filled": 1053873.4002023407,
-   "total_returns": 21276.0,
-   "returns_units": 21276.0,
+   "total_arrivals": 1198901.0,
+   "total_filled": 1053090.457531719,
+   "total_returns": 16718.264827544823,
+   "returns_units": 16718.264827544823,
    "lt_pmf": {
     "1": 0.07130331843960375,
     "2": 0.1315142811465788,
@@ -589,20 +589,20 @@
  },
  "tradeoff_alpha": {
   "0.9": {
-   "ss_amount": 813792.2522346791,
+   "ss_amount": 806920.6563682441,
    "test": {
-    "fill_rate_units": 0.9286475332695449,
-    "fill_rate_amount": 0.9211537737761294,
-    "csl_demand_weeks": 0.9603209739900387,
-    "stockout_units": 79236.3434844366,
-    "stockout_sku_weeks": 717,
-    "avg_inventory_units": 765132.2752520561,
-    "avg_inventory_amount": 1531167.5711745918,
+    "fill_rate_units": 0.9273555821952272,
+    "fill_rate_amount": 0.9190447074734975,
+    "csl_demand_weeks": 0.9587161040398451,
+    "stockout_units": 80671.04481685776,
+    "stockout_sku_weeks": 746,
+    "avg_inventory_units": 751274.341445687,
+    "avg_inventory_amount": 1504175.0840263949,
     "demand_units": 1110492.0,
-    "total_arrivals": 1115141.0,
-    "total_filled": 1031255.6565155634,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1108329.0,
+    "total_filled": 1029820.9551831422,
+    "total_returns": 15157.21355254247,
+    "returns_units": 15157.21355254247,
     "lt_pmf": {
      "4": 1.0
     }
@@ -610,20 +610,20 @@
    "exploratory": false
   },
   "0.95": {
-   "ss_amount": 1396074.6006230568,
+   "ss_amount": 1369192.2311860854,
    "test": {
-    "fill_rate_units": 0.9606107756185815,
-    "fill_rate_amount": 0.9527957123401637,
-    "csl_demand_weeks": 0.9794133923630326,
-    "stockout_units": 43741.41856177008,
-    "stockout_sku_weeks": 372,
-    "avg_inventory_units": 1315873.281708971,
-    "avg_inventory_amount": 2585179.160436898,
+    "fill_rate_units": 0.9595642145886317,
+    "fill_rate_amount": 0.9512897672419688,
+    "csl_demand_weeks": 0.97830658550083,
+    "stockout_units": 44903.61621304098,
+    "stockout_sku_weeks": 392,
+    "avg_inventory_units": 1277819.6371639746,
+    "avg_inventory_amount": 2510599.637903707,
     "demand_units": 1110492.0,
-    "total_arrivals": 1321524.0,
-    "total_filled": 1066750.58143823,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1299580.0,
+    "total_filled": 1065588.3837869589,
+    "total_returns": 16883.72190129858,
+    "returns_units": 16883.72190129858,
     "lt_pmf": {
      "4": 1.0
     }
@@ -631,20 +631,20 @@
    "exploratory": false
   },
   "0.975": {
-   "ss_amount": 2196925.2012801226,
+   "ss_amount": 2160318.8889191914,
    "test": {
-    "fill_rate_units": 0.9754620863945446,
-    "fill_rate_amount": 0.9695860475595076,
-    "csl_demand_weeks": 0.9877697841726619,
-    "stockout_units": 27249.15675554963,
-    "stockout_sku_weeks": 221,
-    "avg_inventory_units": 2107368.1153696356,
-    "avg_inventory_amount": 4096304.262604723,
+    "fill_rate_units": 0.9749694535909869,
+    "fill_rate_amount": 0.9689393450582217,
+    "csl_demand_weeks": 0.9873270614277808,
+    "stockout_units": 27796.221542837837,
+    "stockout_sku_weeks": 229,
+    "avg_inventory_units": 2068405.5623132559,
+    "avg_inventory_amount": 4019895.604784064,
     "demand_units": 1110492.0,
-    "total_arrivals": 1601454.0,
-    "total_filled": 1083242.8432444506,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 1581881.0,
+    "total_filled": 1082695.7784571622,
+    "total_returns": 18439.916779074243,
+    "returns_units": 18439.916779074243,
     "lt_pmf": {
      "4": 1.0
     }
@@ -652,20 +652,20 @@
    "exploratory": false
   },
   "0.99": {
-   "ss_amount": 3877693.0118244914,
+   "ss_amount": 3813410.1067772484,
    "test": {
-    "fill_rate_units": 0.9893382813128692,
-    "fill_rate_amount": 0.9864699092241012,
-    "csl_demand_weeks": 0.995185390149419,
-    "stockout_units": 11839.753308309164,
-    "stockout_sku_weeks": 87,
-    "avg_inventory_units": 3807840.460071089,
-    "avg_inventory_amount": 7342242.166686546,
+    "fill_rate_units": 0.9887249259558092,
+    "fill_rate_amount": 0.9856920635028463,
+    "csl_demand_weeks": 0.9950747094631986,
+    "stockout_units": 12520.879525481469,
+    "stockout_sku_weeks": 89,
+    "avg_inventory_units": 3760280.8813018524,
+    "avg_inventory_amount": 7249381.42885351,
     "demand_units": 1110492.0,
-    "total_arrivals": 2195590.0,
-    "total_filled": 1098652.2466916908,
-    "total_returns": 21276.0,
-    "returns_units": 21276.0,
+    "total_arrivals": 2176646.0,
+    "total_filled": 1097971.1204745185,
+    "total_returns": 20413.889430064068,
+    "returns_units": 20413.889430064068,
     "lt_pmf": {
      "4": 1.0
     }
@@ -712,91 +712,93 @@
   }
  },
  "pattern_counts": {
+  "Smooth": 86,
   "Erratic": 706,
   "Intermittent": 203,
-  "Lumpy": 1590,
-  "Smooth": 86
+  "Lumpy": 1590
  },
- "ref_budget_val_amount": 2113402.7327773026,
+ "ref_budget_val_amount": 2036316.9708173545,
  "selection_origin_counts": {
   "52": {
-   "eligible_main_skus": 1975,
+   "eligible_main_skus": 2269,
    "pattern_counts": {
-    "Erratic": 681,
-    "Intermittent": 148,
-    "Lumpy": 1025,
-    "Smooth": 121
+    "Erratic": 698,
+    "Intermittent": 177,
+    "Lumpy": 1270,
+    "Smooth": 124
    }
   },
   "54": {
-   "eligible_main_skus": 2022,
+   "eligible_main_skus": 2305,
    "pattern_counts": {
-    "Erratic": 710,
-    "Intermittent": 148,
-    "Lumpy": 1058,
-    "Smooth": 106
+    "Erratic": 726,
+    "Intermittent": 177,
+    "Lumpy": 1293,
+    "Smooth": 109
    }
   },
   "56": {
-   "eligible_main_skus": 2125,
+   "eligible_main_skus": 2405,
    "pattern_counts": {
-    "Erratic": 681,
-    "Intermittent": 158,
-    "Lumpy": 1178,
-    "Smooth": 108
+    "Erratic": 692,
+    "Intermittent": 191,
+    "Lumpy": 1412,
+    "Smooth": 110
    }
   },
   "58": {
-   "eligible_main_skus": 2215,
+   "eligible_main_skus": 2487,
    "pattern_counts": {
-    "Erratic": 713,
-    "Intermittent": 170,
-    "Lumpy": 1221,
-    "Smooth": 111
+    "Erratic": 720,
+    "Intermittent": 203,
+    "Lumpy": 1452,
+    "Smooth": 112
    }
   },
   "60": {
-   "eligible_main_skus": 2256,
+   "eligible_main_skus": 2511,
    "pattern_counts": {
-    "Erratic": 703,
-    "Intermittent": 178,
-    "Lumpy": 1271,
+    "Erratic": 705,
+    "Intermittent": 210,
+    "Lumpy": 1492,
     "Smooth": 104
    }
   }
  },
  "calibration_origin_counts": {
   "66": {
-   "eligible_main_skus": 2447
+   "eligible_main_skus": 2637
   },
   "68": {
-   "eligible_main_skus": 2476
+   "eligible_main_skus": 2645
   },
   "70": {
-   "eligible_main_skus": 2488
+   "eligible_main_skus": 2623
   },
   "72": {
-   "eligible_main_skus": 2522
+   "eligible_main_skus": 2627
   }
  },
  "cancellation_replay": {
   "validation_gross_demand": 812009.0,
-  "validation_returns": 4185.0,
+  "validation_paired": 4185.0,
+  "validation_returns": 3610.120217689572,
   "test_gross_demand": 1110492.0,
-  "test_returns": 21276.0,
-  "note": "gross outflow in purchase week, paired cancellation restocked in cancel week; final_series not used in simulation"
+  "test_paired": 21276.0,
+  "test_returns": 16645.587228720637,
+  "note": "D strategy: paired quantity times realized SKU-week fill fraction, restocked after cancel-week demand. Historical pre-validation sales deemed fulfilled."
  },
  "replenishment_summary": {
   "decision_week": 90,
   "strategy": "D_tiered_tieredABCXYZ",
   "skus": 2585,
-  "skus_with_suggested_order": 223,
-  "total_suggested_units": 25501.0,
-  "total_suggested_amount": 43012.48999999999,
+  "skus_with_suggested_order": 196,
+  "total_suggested_units": 26479.0,
+  "total_suggested_amount": 43213.17,
   "risk_counts": {
    "高": 17,
-   "中": 39,
-   "低": 2529
+   "中": 33,
+   "低": 2535
   }
  },
  "sql_validation": {
@@ -804,54 +806,54 @@
    7,
    2585,
    20,
-   223,
+   196,
    3,
    3,
    2
   ],
   "pareto_abc_match_rate": 1.0,
   "pareto_rows": 2585,
-  "net_replenishment_alert_rows": 223
+  "net_replenishment_alert_rows": 196
  },
  "calibration_residual_pool_sizes": {
   "unified": {
    "2": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    },
    "3": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    },
    "5": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    }
   },
   "tiered": {
    "2": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    },
    "3": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    },
    "5": {
+    "Smooth": 400,
     "Erratic": 2961,
-    "Intermittent": 742,
-    "Lumpy": 5830,
-    "Smooth": 400
+    "Intermittent": 810,
+    "Lumpy": 6361
    }
   }
  }
